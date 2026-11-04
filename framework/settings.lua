@@ -27,7 +27,7 @@ local settings_table = {
         values = nil,
         definitions = { debug_mode = { key = Framework.PREFIX .. 'debug-mode', value = '0' } },
         load_value = function(name) return settings.startup[name] end,
-        get_values = function(self) return self.values end,
+        get_values = function(self) return self.values --[[@as FrameworkSettingsStorage?]] end,
         init_values = function(self)
             self.values = {}
             return self.values --[[@as table<string, FrameworkSettingValue?> ]]
@@ -40,10 +40,10 @@ local settings_table = {
         definitions = {},
         load_value = function(name) return settings.global[name] end,
         store_value = function(name, value) settings.global[name] = { value = value } end,
-        get_values = function(self) return self.values end,
+        get_values = function(self) return self.values --[[@as FrameworkSettingsStorage?]] end,
         init_values = function(self)
             self.values = {}
-            return self.values
+            return self.values --[[@as table<string, FrameworkSettingValue?> ]]
         end,
         clear = function(self) self.values = nil end,
     },
@@ -69,17 +69,17 @@ local settings_table = {
         end,
         get_values = function(self, player_index)
             local index = player_index or 'default'
-            ---@cast self.values table<uint32|string, table<string, FrameworkSettingValue?>>
+            ---@cast self.values FrameworkPlayerSettingsStorage
             return self.values[index]
         end,
         init_values = function(self, player_index)
             local index = player_index or 'default'
-            ---@cast self.values table<uint32|string, table<string, FrameworkSettingValue?>>
+            ---@cast self.values FrameworkPlayerSettingsStorage
             self.values[index] = {}
             return self.values[index]
         end,
         clear = function(self, player_index)
-            ---@cast self.values table<uint32|string, table<string, FrameworkSettingValue?>>
+            ---@cast self.values FrameworkPlayerSettingsStorage
             if player_index then
                 self.values[player_index] = {}
             else

@@ -56,6 +56,8 @@ end
 ---@param player_index integer?
 ---@return ff2.ghost_manager.PreBuild? pre_build
 function FrameworkGhostManager:getPreBuild(player_index)
+    if not player_index then return nil end
+
     local state = self:state()
     local pre_build = state.pre_build[player_index]
     if not pre_build or pre_build.tick ~= game.tick then return nil end
