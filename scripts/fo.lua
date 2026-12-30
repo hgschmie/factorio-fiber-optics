@@ -297,8 +297,8 @@ local function configure_powerpole(switch)
     control.connect_to_logistic_network = false
 end
 
--- A late part brings its own wires. Protect player wires on the placeholder,
--- but allow script wires to be rebuilt after a network refresh.
+-- A late part brings its own wires. Network refresh rebuilds script wires
+-- and debug hub links, which use player origin to make them visible.
 ---@param entity LuaEntity
 ---@param tags Tags?
 ---@return boolean
@@ -316,7 +316,9 @@ function FiberOptics:adoptLatePart(entity, tags)
     if not (old and old.valid and old.name == entity.name) then return false end
     for _, connector in pairs(old.get_wire_connectors(false)) do
         for _, connection in pairs(connector.connections) do
-            if connection.origin ~= defines.wire_origin.script then return false end
+            if connection.origin ~= defines.wire_origin.script and not const.fiber_hub_names[connection.target.owner.name] then
+                return false
+            end
         end
     end
     if type(key) == 'string' then

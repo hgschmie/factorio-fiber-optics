@@ -101,6 +101,11 @@ Constants.power_interface_name = Constants:with_prefix('power-interface')
 Constants.led_name = Constants:with_prefix('led')
 Constants.controller_name = Constants:with_prefix('controller')
 Constants.fiber_hub_name = Constants:with_prefix('fiber-hub')
+-- Both prototypes can coexist in a save after a debug setting change.
+Constants.fiber_hub_names = {
+    [Constants.fiber_hub_name] = true,
+    [Constants.debug_name(Constants.fiber_hub_name)] = true,
+}
 
 Constants.custom_input_toggle_menu = Constants:with_prefix('toggle-menu')
 Constants.custom_input_confirm_gui = Constants:with_prefix('confirm-gui')
