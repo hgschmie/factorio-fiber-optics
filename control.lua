@@ -19,6 +19,27 @@ local const = require('lib.constants')
 -- entity create / delete
 --------------------------------------------------------------------------------
 
+---@class fo.ConnectorGhost : ff2.ghost_manager.AttachedEntity
+---@field force LuaForce?
+
+-- The main ghost can already be invalid when its replacement is built.
+---@param ghost fo.ConnectorGhost
+local function remember_ghost_force(ghost)
+    ghost.force = ghost.entity.force
+end
+
+---@param ghost fo.ConnectorGhost
+local function register_connector_ghost(ghost)
+    remember_ghost_force(ghost)
+    -- Death and undo restore tags by position before the destruction event
+    -- cleans up a previous ghost. Only the new ghost should receive them.
+    for id, previous in pairs(Framework.Ghost:state().ghost_entities) do
+        if previous.key == ghost.key and not previous.entity.valid then
+            Framework.Ghost:deleteGhost(id)
+        end
+    end
+end
+
 -- A built part and its ghost can both be present for the same slot.
 local function missing_parts(entities, ghosts)
     if not (entities[const.powerpole_name] or ghosts[const.powerpole_name]) then return true end
@@ -33,8 +54,12 @@ local function on_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
 
+    ---@type fo.ConnectorGhost?
     local ghost = Framework.Ghost:findGhostForEntity(entity)
-    if ghost and ghost.entity.valid and ghost.entity.force ~= entity.force then ghost = nil end
+    if ghost then
+        local owner = ghost.entity.valid and ghost.entity.force or ghost.force
+        if owner ~= entity.force then ghost = nil end
+    end
     local tags = event.tags or (ghost and ghost.tags)
     local config, h_flipped, v_flipped = This.fo:deserialize(tags)
 
@@ -234,6 +259,13 @@ end
 local function on_configuration_changed()
     This:init()
 
+    -- Existing saves may already have ghosts waiting for construction.
+    for _, ghost in pairs(Framework.Ghost:state().ghost_entities) do
+        if ghost.entity.valid and ghost.entity.ghost_name == const.main_entity_name then
+            remember_ghost_force(ghost)
+        end
+    end
+
     for _, force in pairs(game.forces) do
         local recipe = force.recipes[const.main_entity_name]
         local technology = force.technologies[const.technology_name]
@@ -270,6 +302,7 @@ end
 ---@param all_entities ff2.ghost_manager.AttachedEntity[]
 ---@return table<integer, ff2.ghost_manager.AttachedEntity>
 local function ghost_refresh(attached_entity, all_entities)
+    remember_ghost_force(attached_entity)
     return This.other:ghostRefresh(attached_entity, all_entities)
 end
 
@@ -322,6 +355,7 @@ local function register_events()
     -- manage ghost building (robot building)
     Framework.Ghost:registerForName {
         names = const.main_entity_name,
+        ghost_callback = register_connector_ghost,
         refresh_callback = ghost_refresh,
     }
 

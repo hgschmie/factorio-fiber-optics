@@ -6,7 +6,7 @@ Date: ????
     - Prevent duplicate pins and lost wire connections when pasting blueprints with Editor Extensions or Blueprint Sandboxes.
     - Preserve circuit and copper wires when pins or power switches are built after the optical connector, including in blueprints from version 1.x.
     - Keep wires on late blueprint pins even if the connector has already joined a powered fiber network.
-    - Prevent connectors from taking pins or power switches from another surface or force at the same coordinates.
+    - Prevent connectors from taking pins, power switches or ghost settings from another surface or force at the same coordinates.
     - Clean up connector parts after scripted removal or surface deletion and protect rebuilt connectors from delayed destruction events.
     - Restore signals after a hidden fiber hub is removed and prevent a crash when viewing the affected strand.
     - Rebuild missing pins and internal parts on the next connector refresh and prevent crashes while parts are missing.
