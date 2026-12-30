@@ -61,15 +61,17 @@ end
 --------------------------------------------------------------------------------
 
 ---@param area BoundingBox
----@return fo.AttachedEntity[] attached_entities
-function Other:findEntitiesInArea(area)
+---@param main LuaEntity
+---@return table<integer|string, fo.AttachedEntity> attached_entities
+function Other:findEntitiesInArea(area, main)
     local entities = {}
 
     local state = This.storage()
 
     for idx, entity in pairs(state.attached_entities) do
-        if entity.entity and entity.entity.valid then
-            local pos = Position.new(entity.entity.position)
+        local part = entity.entity
+        if part and part.valid and part.surface_index == main.surface_index and part.force == main.force then
+            local pos = Position.new(part.position)
             if pos:inside(area) then
                 -- if the entity has tags with an iopin_index (therefore represents an IO Pin),
                 -- store it under the iopin index value, not its name. The creation code will
@@ -114,7 +116,7 @@ function Other:ghostRefresh(attached_entity, all_entities)
     -- all fo ghosts, attached entities (and the fo itself) are refreshed so that they do
     -- not disappear if no robot is around.
     local area = Area.new(attached_entity.entity.selection_box)
-    local found_entities = attached_entity.entity.surface.find_entities(area)
+    local found_entities = attached_entity.entity.surface.find_entities_filtered { area = area, force = attached_entity.entity.force }
 
     for _, found_entity in pairs(found_entities) do
         if found_entity and found_entity.valid then

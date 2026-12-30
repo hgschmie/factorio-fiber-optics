@@ -25,6 +25,7 @@ local function on_entity_created(event)
     if not (entity and entity.valid) then return end
 
     local ghost = Framework.Ghost:findGhostForEntity(entity)
+    if ghost and ghost.entity.valid and ghost.entity.force ~= entity.force then ghost = nil end
     local tags = event.tags or (ghost and ghost.tags)
     local config, h_flipped, v_flipped = This.fo:deserialize(tags)
 
@@ -48,9 +49,10 @@ local function on_entity_created(event)
     -- Match stamped pins by index, since pins 2 through 16 share a name.
     ---@type table<integer|string, {entity: LuaEntity}>
     local attached_ghosts = Framework.Ghost:findGhostsInArea(area, function(ghost)
+        if ghost.entity.surface_index ~= entity.surface_index or ghost.entity.force ~= entity.force then return end
         return (ghost.tags and ghost.tags.iopin_index) or ghost.entity.ghost_name
     end)
-    local attached_entities = This.other:findEntitiesInArea(area)
+    local attached_entities = This.other:findEntitiesInArea(area, entity)
 
     -- Some instant builders deliver the main while the remaining stamped
     -- parts are still ghosts whose build events have not reached this mod.

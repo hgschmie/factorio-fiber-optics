@@ -6,6 +6,7 @@ Date: ????
     - Prevent duplicate pins and lost wire connections when pasting blueprints with Editor Extensions or Blueprint Sandboxes.
     - Preserve circuit and copper wires when pins or power switches are built after the optical connector.
     - Keep wires on late blueprint pins even if the connector has already joined a powered fiber network.
+    - Prevent connectors from taking pins or power switches from another surface or force at the same coordinates.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.2
 Date: 2026-10-21
