@@ -44,14 +44,22 @@ local function prune_networks(data)
 
     for surface_index, surface_network in pairs(This.network:allSurfaceNetworks()) do
         local known_networks = {}
-        for _, e in pairs (game.surfaces[surface_index].find_entities_filtered { type = 'electric-pole' }) do
-            known_networks[e.electric_network_id] = true
+        local surface = game.surfaces[surface_index]
+        for _, entity in pairs(surface.find_entities_filtered { type = { 'electric-pole', 'power-switch' } }) do
+            if entity.type == 'electric-pole' then
+                known_networks[entity.electric_network_id] = true
+            else
+                -- Two connectors can be wired directly, with no pole on either terminal.
+                for _, id in pairs(This.fo:getConnectedNetworks(entity)) do
+                    known_networks[id] = true
+                end
+            end
         end
         for network_id, fiber_network in pairs(surface_network) do
             if not known_networks[network_id] then
                 local fiber_strands = (', '):join(table.keys(fiber_network, true, true))
                 Framework.logger.console(function()
-                    return { const:locale('command_fo_prune_networks_pruning'), game.surfaces[surface_index].name, network_id, fiber_strands }
+                    return { const:locale('command_fo_prune_networks_pruning'), surface.name, network_id, fiber_strands }
                 end, data)
                 This.network:destroyNetwork(fiber_network)
                 surface_network[network_id] = nil

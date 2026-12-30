@@ -777,7 +777,7 @@ end
 
 ---@param power_pole LuaEntity
 ---@return integer[] network_map
-local function get_connected_networks(power_pole)
+function FiberOptics:getConnectedNetworks(power_pole)
     local result = {}
     if not (power_pole and power_pole.valid) then return result end
 
@@ -807,7 +807,7 @@ function FiberOptics:updateEntityStatus(fo_entity, force_reconnect)
     local connection_change = false
     local signals = { DARK_RGB, DARK_RGB }
 
-    local all_networks = get_connected_networks(fo_entity.internal.powerpole)
+    local all_networks = self:getConnectedNetworks(fo_entity.internal.powerpole)
     -- if the unit is in red status, disconnect all networks
     local connected_networks = ((tools.STATUS_TABLE[fo_entity.status] == 'RED') and {}) or all_networks
 

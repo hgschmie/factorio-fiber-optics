@@ -125,7 +125,7 @@ Rebuilds the Fiber network connections of all Fiber Optics connectors. Fixes any
 
 ### /fiber-optics-prune-networks - Remove all fiber networks without corresponding power network
 
-As mentioned above, as soon as a Fiber Optics connector is hooked up to a power network, the corresponding fibers are organized in a fiber network. This exists as long as there is at least one power pole representing that network. When the last power pole is removed, the power network is deleted and will never be reused. But the corresponding internal state for the fiber network is still stored. This is a small amount of data but it can compound over time, especially when many small networks are created and deleted. Running this command finds all fiber networks for whom no power network exists and deletes those.
+Fiber Optics keeps strand settings and descriptions even after a power network disappears. This data can accumulate when many small networks are created and removed. The prune command checks electric poles and both copper terminals of power switches, including those inside connectors. It removes only fiber networks whose power network is gone. Direct copper links between connectors are preserved.
 
 This is not automated as finding all power networks is relatively expensive (for a medium sized surface it can take 80-100ms) and might lead to a short FPS drop when the command is run.
 

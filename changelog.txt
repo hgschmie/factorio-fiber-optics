@@ -11,6 +11,7 @@ Date: ????
     - Restore signals after a hidden fiber hub is removed and prevent a crash when viewing the affected strand.
     - Restrict connector settings, descriptions and signal displays to players on the owning force.
     - Prevent crashes when opening connectors built from incomplete blueprints, including those already in a save.
+    - Preserve signals and strand descriptions when pruning networks with direct copper connections and no electric poles.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.2
 Date: 2026-10-21
