@@ -14,6 +14,7 @@ Date: ????
     - Preserve signals and strand descriptions when pruning networks with direct copper connections and no electric poles.
     - Apply strand and wire changes immediately, even when the connector window is closed right away.
     - Keep network and strand lists up to date when copper links change or another connector adds or removes a strand.
+    - Initialize cloned connectors with their original settings and preserve circuit and copper wires when cloning an area.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.2
 Date: 2026-10-21

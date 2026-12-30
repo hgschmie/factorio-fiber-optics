@@ -79,6 +79,46 @@ local function on_attached_entity_created(event)
     end
 end
 
+---@param event EventData.on_entity_cloned
+local function on_connector_cloned(event)
+    local main = event.destination
+    local source = This.fo:getEntity(event.source.unit_number)
+    -- create() applies the saved reflection to the incoming direction. A
+    -- clone already has the final direction, just like a stamped blueprint.
+    if source and source.reverse then main.direction = Direction.previous(main.direction) end
+
+    This.fo:create {
+        main = main,
+        config = This.fo:normalizeConfig(source and source.config),
+        h_flipped = source and source.h_flipped,
+        v_flipped = source and source.v_flipped,
+        attached_entities = This.other:findEntitiesInArea(Area.new(main.selection_box), main),
+        attached_ghosts = {},
+    }
+end
+
+---@param event EventData.on_entity_cloned
+local function on_part_cloned(event)
+    local part = event.destination
+    local tags = This.pin:serialize(event.source.unit_number)
+    -- Only pins and the power switch carry player wiring. The connector
+    -- creates its own LEDs, controller and power consumer.
+    if not tags and part.name ~= const.powerpole_name then
+        part.destroy()
+        return
+    end
+
+    -- Area clones create all entities before reporting them in any order.
+    local main = part.surface.find_entity(const.main_entity_name, part.position)
+    if not main or main.force ~= part.force then
+        part.destroy()
+    elseif not This.fo:getEntity(main.unit_number) then
+        This.other:registerEntity(part, tags)
+    elseif not This.fo:adoptLatePart(part, tags) then
+        part.destroy()
+    end
+end
+
 ---@param event EventData.on_player_mined_entity | EventData.on_robot_mined_entity | EventData.on_space_platform_mined_entity | EventData.script_raised_destroy
 local function on_entity_deleted(event)
     local entity = event and event.entity
@@ -252,6 +292,12 @@ local function register_events()
     -- creation events
     Event.register(Matchers.CREATION_EVENTS, on_entity_created, main_entity_matcher)
     Event.register(Matchers.CREATION_EVENTS, on_attached_entity_created, attached_entities_matcher)
+
+    Event.register(defines.events.on_entity_cloned, on_connector_cloned, main_entity_matcher)
+    Event.register(defines.events.on_entity_cloned, on_part_cloned, attached_entities_matcher)
+    -- Hubs belong to the destination power network and are created on demand.
+    Event.register(defines.events.on_entity_cloned, function(event) event.destination.destroy() end,
+        Matchers:matchEventEntityName { const.fiber_hub_name, const.debug_name(const.fiber_hub_name) })
 
     -- deletion events
     Event.register(Matchers.DELETION_EVENTS, on_entity_deleted, main_entity_matcher)
