@@ -190,10 +190,15 @@ end
 ---@param event EventData.on_player_flipped_entity
 local function on_player_flipped_entity(event)
     local entity = event and event.entity
-    if not (entity and entity.valid) then return end
+    if not (entity and entity.valid and This.fo:getEntity(entity.unit_number)) then return end
+
+    -- Factorio already reflected the main. Restore the direction the pins
+    -- still have so a rejected flip also leaves the connector unchanged.
+    local direction = entity.direction
+    local vertical = direction == defines.direction.north or direction == defines.direction.south
+    if vertical ~= event.horizontal then entity.direction = Direction.opposite(direction) end
 
     local player = Player.get(event.player_index)
-
     This.fo:flip(entity.unit_number, event.horizontal, player)
 end
 
