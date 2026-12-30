@@ -13,6 +13,7 @@ Date: ????
     - Prevent crashes when opening connectors built from incomplete blueprints, including those already in a save.
     - Preserve signals and strand descriptions when pruning networks with direct copper connections and no electric poles.
     - Apply strand and wire changes immediately, even when the connector window is closed right away.
+    - Keep network and strand lists up to date when copper links change or another connector adds or removes a strand.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.2
 Date: 2026-10-21

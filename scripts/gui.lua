@@ -790,6 +790,7 @@ end
 ---@return integer strand_index
 local function create_strand_items(fo_entity)
     local strands = {
+        default = true,
         [fo_entity.config.strand_name] = true
     }
 
@@ -856,25 +857,25 @@ end
 -- GUI state updater
 ----------------------------------------------------------------------------------------------------
 
---- Executed every time the config changes
+--- Executed when the configuration or available networks and strands change
 ---
 ---@param gui framework.gui
 ---@param fo_entity fo.FiberOptics
-local function update_gui(gui, fo_entity)
+---@param strand_items string[]
+---@param strand_index integer
+local function update_gui(gui, fo_entity, strand_items, strand_index)
     local fo_config = fo_entity.config
 
     local enabled = fo_config.enabled
     local on_off = gui:findElement('on-off')
     on_off.switch_state = values_on_off[enabled]
 
-    local strand_items, strand_index = create_strand_items(fo_entity)
-
     local strand_select = assert(gui:findElement('strand_select'))
     strand_select.items = strand_items
     strand_select.selected_index = strand_index
 
     local strand_delete = gui:findElement('strand_delete')
-    strand_delete.enabled = strand_index > 0 and strand_items[strand_index] ~= 'default'
+    strand_delete.enabled = #fo_entity.state.networks > 0 and fo_config.strand_name ~= 'default'
 
     ---@type fo.GuiContext
     local context = gui.context
@@ -1025,8 +1026,12 @@ local function refresh_gui(gui, fo_entity)
     local context = gui.context
 
     if table_size(fo_entity.state.networks) > 0 then
-        if not (fo_entity.state.networks[context.network_select]) then
-            context.network_select = next(fo_entity.state.networks)
+        -- Adding or removing a copper link can move the selected network to the other slot.
+        local selected = context.last_state and context.last_state.networks[context.network_select]
+        if selected then
+            context.network_select = fo_entity.state.networks[2] == selected and 2 or 1
+        else
+            context.network_select = 1
         end
 
         local networks = ''
@@ -1095,6 +1100,7 @@ function Gui.onGuiOpened(event)
     ---@class fo.GuiContext
     ---@field last_config fo.FiberOpticsConfig?
     ---@field last_state fo.FiberOpticsState?
+    ---@field last_strands string[]?
     ---@field new_strand_name string
     ---@field network_select integer?
     ---@field gui_tab string
@@ -1138,15 +1144,18 @@ function Gui.guiUpdater(gui)
     ---@type fo.GuiContext
     local context = gui.context
 
-    -- always update wire state and preview
+    -- Render and cache the same network state, including on the first GUI update.
+    This.fo:updateEntityStatus(fo_entity)
     local current_state = refresh_gui(gui, fo_entity)
+    local strand_items, strand_index = create_strand_items(fo_entity)
 
     local refresh_config = not (context.last_config and table.compare(context.last_config, fo_entity.config))
     local refresh_state = not (context.last_state and table.compare(context.last_state, current_state))
+    local refresh_strands = not (context.last_strands and table.compare(context.last_strands, strand_items))
 
-    if refresh_config or refresh_state then
-        update_gui(gui, fo_entity)
-        This.fo:updateEntityStatus(fo_entity, true)
+    if refresh_config or refresh_state or refresh_strands then
+        update_gui(gui, fo_entity, strand_items, strand_index)
+        context.last_strands = strand_items
     end
 
     if refresh_config then
