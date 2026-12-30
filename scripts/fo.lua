@@ -288,8 +288,8 @@ local function configure_powerpole(switch)
     control.connect_to_logistic_network = false
 end
 
--- A late part brings its own wires. Replace only an unwired part that
--- was generated for a missing blueprint component.
+-- A late part brings its own wires. Protect player wires on the placeholder,
+-- but allow script wires to be rebuilt after a network refresh.
 ---@param entity LuaEntity
 ---@param tags Tags?
 ---@return boolean
@@ -308,7 +308,9 @@ function FiberOptics:adoptLatePart(entity, tags)
     local old = power and fo.internal.powerpole or fo.iopin[idx]
     if not (old and old.valid and old.name == entity.name) then return false end
     for _, connector in pairs(old.get_wire_connectors(false)) do
-        if #connector.connections > 0 then return false end
+        for _, connection in pairs(connector.connections) do
+            if connection.origin ~= defines.wire_origin.script then return false end
+        end
     end
     if power then
         assert(entity.teleport(old.position))
@@ -324,6 +326,7 @@ function FiberOptics:adoptLatePart(entity, tags)
     old.destroy()
     missing[key] = nil
     if not next(missing) then fo.state.placeholders = nil end
+    if fo.status then self:updateEntityStatus(fo) end
     return true
 end
 
