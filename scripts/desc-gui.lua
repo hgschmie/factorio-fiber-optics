@@ -198,7 +198,8 @@ end
 ---@param event EventData.on_gui_click
 ---@param gui framework.gui
 function Gui.onConfirmDesc(event, gui)
-    if not This.fo:getEntityForPlayer(gui.entity_id, event.player_index) then
+    local fo = This.fo:getEntityForPlayer(gui.entity_id, event.player_index)
+    if not fo then
         Framework.gui_manager:destroyGuiByPlayer(event.player_index)
         return
     end
@@ -207,6 +208,16 @@ function Gui.onConfirmDesc(event, gui)
     local context = gui.context
 
     local desc_args = context.desc_args
+    if desc_args.desc_type == 'color' then
+        -- A deleted strand can be recreated under the same name while
+        -- this editor is open. Only save to the original connected strand.
+        local network = desc_args.network_args
+        if not (network and context.strand and fo.config.strand_name == network.strand_name
+                and fo.state.strand_names[network.network_id] == network.strand_name
+                and This.network:locateFiberStrand(network) == context.strand) then
+            return Gui.onReturnToMain(event, gui)
+        end
+    end
     desc_args.desc = assert(context.desc)
 
     This.fo:setDescription(desc_args)
@@ -245,6 +256,7 @@ end
 ---@class fo.DescGuiContext
 ---@field desc fo.Description
 ---@field desc_args fo.FoGetSetDescriptionArgs
+---@field strand fo.FiberStrand?
 ---@field button LuaGuiElement
 
 ---@param player LuaPlayer
@@ -264,6 +276,9 @@ function Gui.openGui(player, desc_args, button)
         desc_args = desc_args,
         button = button
     }
+    if desc_args.desc_type == 'color' and desc_args.network_args then
+        gui_context.strand = This.network:locateFiberStrand(desc_args.network_args)
+    end
 
     local gui = Framework.gui_manager:createGui {
         type = Gui.DESCRIPTION_GUI_NAME,

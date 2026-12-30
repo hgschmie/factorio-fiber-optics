@@ -16,6 +16,7 @@ Date: ????
     - Preserve signals and strand descriptions when pruning networks with direct copper connections and no electric poles.
     - Apply strand and wire changes immediately, even when the connector window is closed right away.
     - Keep network and strand lists up to date when copper links change or another connector adds or removes a strand.
+    - Prevent an open description editor from overwriting a replacement strand with the same name.
     - Initialize cloned connectors with their original settings and preserve circuit and copper wires when cloning an area.
     - Synchronize the optical connector recipe with each force's research after mod configuration changes.
 ---------------------------------------------------------------------------------------------------
