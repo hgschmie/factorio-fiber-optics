@@ -48,7 +48,7 @@ end
 ---@param tick_value number?
 ---@return string
 function Constants.formatTime(tick_value)
-    if tick_value == 0 then return '0s' end
+    if not tick_value or tick_value == 0 then return '0s' end
     local seconds = tick_value / 60
     if seconds < 60 then return ('%.2fs'):format(seconds) end
     local minutes = math.floor(seconds / 60)
@@ -120,6 +120,7 @@ Constants.IOPIN_CAPTION = Constants:locale('hover_pin_caption')
 
 -- Only available in runtime
 
+---@cast script +?
 if script then
     ---@type table<defines.wire_connector_id, string>
     Constants.COLOR_MAP = {

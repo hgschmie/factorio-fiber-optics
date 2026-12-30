@@ -3,7 +3,6 @@
 ------------------------------------------------------------------------
 
 This, Framework = require('lib.init')()
-local const = require('lib.constants')
 
 require('prototypes.main')
 require('prototypes.pins')
