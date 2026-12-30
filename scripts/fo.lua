@@ -303,34 +303,32 @@ end
 ---@param tags Tags?
 ---@return boolean
 function FiberOptics:adoptLatePart(entity, tags)
-    local idx = tags and tags.iopin_index
-    local power = entity.name == const.powerpole_name
-    if not power and type(idx) ~= 'number' then return false end
+    local key = This.other:partKey(entity.name, tags)
+    if not key then return false end
     local main = entity.surface.find_entity(const.main_entity_name, entity.position)
     if not main or main.force ~= entity.force then return false end
     local fo = self:getEntity(main.unit_number)
     if not fo then return false end
     local missing = fo.state.placeholders
-    local key = power and const.powerpole_name or idx
     if not (missing and missing[key]) then return false end
 
-    local old = power and fo.internal.powerpole or fo.iopin[idx]
+    local old = type(key) == 'number' and fo.iopin[key] or fo.internal.powerpole
     if not (old and old.valid and old.name == entity.name) then return false end
     for _, connector in pairs(old.get_wire_connectors(false)) do
         for _, connection in pairs(connector.connections) do
             if connection.origin ~= defines.wire_origin.script then return false end
         end
     end
-    if power then
+    if type(key) == 'string' then
         assert(entity.teleport(old.position))
         entity.minable_flag = false
         entity.destructible = false
         configure_powerpole(entity)
         fo.internal.powerpole = entity
     else
-        if (idx - 1) % 4 == 0 and align_corner(fo, entity, idx) then self:repositionPins(fo) end
+        if (key - 1) % 4 == 0 and align_corner(fo, entity, key) then self:repositionPins(fo) end
         assert(entity.teleport(old.position))
-        This.pin:replace(fo, entity, idx)
+        This.pin:replace(fo, entity, key)
     end
     old.destroy()
     missing[key] = nil

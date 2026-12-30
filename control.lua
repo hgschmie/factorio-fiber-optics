@@ -19,6 +19,15 @@ local const = require('lib.constants')
 -- entity create / delete
 --------------------------------------------------------------------------------
 
+-- A built part and its ghost can both be present for the same slot.
+local function missing_parts(entities, ghosts)
+    if not (entities[const.powerpole_name] or ghosts[const.powerpole_name]) then return true end
+    for idx = 1, const.max_pin_count do
+        if not (entities[idx] or ghosts[idx]) then return true end
+    end
+    return false
+end
+
 ---@param event EventData.on_built_entity | EventData.on_robot_built_entity | EventData.on_space_platform_built_entity | EventData.script_raised_revive | EventData.script_raised_built
 local function on_entity_created(event)
     local entity = event and event.entity
@@ -38,19 +47,18 @@ local function on_entity_created(event)
     ---@type table<integer|string, {entity: LuaEntity}>
     local attached_ghosts = Framework.Ghost:findGhostsInArea(area, function(ghost)
         if ghost.entity.surface_index ~= entity.surface_index or ghost.entity.force ~= entity.force then return end
-        return (ghost.tags and ghost.tags.iopin_index) or ghost.entity.ghost_name
+        return This.other:partKey(ghost.entity.ghost_name, ghost.tags)
     end)
     local attached_entities = This.other:findEntitiesInArea(area, entity)
 
     -- Some instant builders deliver the main while the remaining stamped
     -- parts are still ghosts whose build events have not reached this mod.
-    if tags and table_size(attached_entities) + table_size(attached_ghosts) < const.max_pin_count + 1 then
+    if tags and missing_parts(attached_entities, attached_ghosts) then
         for _, part in pairs(entity.surface.find_entities_filtered {
             area = area, type = 'entity-ghost', force = entity.force,
             ghost_name = { const.pin_one_entity_name, const.pin_entity_name, const.powerpole_name },
         }) do
-            local part_tags = part.tags
-            local key = part.ghost_name == const.powerpole_name and const.powerpole_name or (part_tags and part_tags.iopin_index)
+            local key = This.other:partKey(part.ghost_name, part.tags)
             if key and not (attached_ghosts[key] or attached_entities[key]) then
                 attached_ghosts[key] = { entity = part }
             end

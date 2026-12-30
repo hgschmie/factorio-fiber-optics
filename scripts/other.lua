@@ -9,6 +9,8 @@ local Position = require('stdlib.area.position')
 
 local Ticker = require('framework.ticker')
 
+local const = require('lib.constants')
+
 local LINGER_TIME = 600
 
 ---@class fo.Other
@@ -60,6 +62,20 @@ end
 -- find related entities
 --------------------------------------------------------------------------------
 
+-- Only a power switch is identified by name. A pin tag must never
+-- select an internal entity or a pin of the wrong type.
+---@param name string
+---@param tags Tags?
+---@return integer|string?
+function Other:partKey(name, tags)
+    if name == const.powerpole_name then return name end
+
+    local idx = tags and tags.iopin_index
+    if type(idx) ~= 'number' or idx % 1 ~= 0 or idx < 1 or idx > const.max_pin_count then return nil end
+    local expected = idx == 1 and const.pin_one_entity_name or const.pin_entity_name
+    if name == expected then return idx end
+end
+
 ---@param area BoundingBox
 ---@param main LuaEntity
 ---@return table<integer|string, fo.AttachedEntity> attached_entities
@@ -73,18 +89,10 @@ function Other:findEntitiesInArea(area, main)
         if part and part.valid and part.surface_index == main.surface_index and part.force == main.force then
             local pos = Position.new(part.position)
             if pos:inside(area) then
-                -- if the entity has tags with an iopin_index (therefore represents an IO Pin),
-                -- store it under the iopin index value, not its name. The creation code will
-                -- pick it up using the index because most pins have the same name.
-                local iopin_index = entity.tags and entity.tags['iopin_index']
-
-                if iopin_index then
-                    if not entities[iopin_index] then
-                        entities[iopin_index] = entity
-                        state.attached_entities[idx] = nil
-                    end
-                elseif not entities[entity.entity.name] then
-                    entities[entity.entity.name] = entity
+                -- Leave invalid and duplicate parts pending for normal cleanup.
+                local key = self:partKey(part.name, entity.tags)
+                if key and not entities[key] then
+                    entities[key] = entity
                     state.attached_entities[idx] = nil
                 end
             end
