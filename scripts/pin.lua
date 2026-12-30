@@ -120,6 +120,15 @@ function Pins:adopt(entity_id, pin_entity, idx)
     self:addPin(entity_id, pin_entity.unit_number, idx)
 end
 
+---@param fo fo.FiberOptics
+---@param entity LuaEntity
+---@param idx integer
+function Pins:replace(fo, entity, idx)
+    delete_pin(fo.iopin[idx].unit_number)
+    self:adopt(fo.main.unit_number, entity, idx)
+    fo.iopin[idx] = entity
+end
+
 ---@class fo.PinPositionParams
 ---@field main LuaEntity
 ---@field direction defines.direction

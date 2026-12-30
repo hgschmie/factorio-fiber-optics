@@ -35,7 +35,6 @@
 ---@field status defines.entity_status?
 ---@field iopin LuaEntity[]
 ---@field internal table<string, LuaEntity>
----@field direction defines.direction
 ---@field reverse boolean
 ---@field h_flipped boolean
 ---@field v_flipped boolean
@@ -43,6 +42,7 @@
 ---@field config fo.FiberOpticsConfig
 
 ---@class fo.FiberOpticsState
+---@field placeholders table<integer|string, boolean>?
 ---@field strand_names table<integer, string> -- represents the currently connected networks
 ---@field networks integer[]
 

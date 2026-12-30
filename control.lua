@@ -24,25 +24,9 @@ local function on_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
 
-    ---@type Tags?
-    local tags = event.tags
-    local player_index = event.player_index
-    ---@type ff2.ghost_manager.PreBuild?
-    local pre_build
-
-    local config, h_flipped, v_flipped = nil, false, false
-
-    -- see if a ghost (with tags) from a blueprint is replaced
-    local entity_ghost = Framework.Ghost:findGhostForEntity(entity)
-    if entity_ghost then
-        tags = tags or entity_ghost.tags
-        player_index = player_index or entity_ghost.player_index
-        pre_build = pre_build or entity_ghost.pre_build
-    end
-
-    if tags then
-        config, h_flipped, v_flipped = This.fo:deserialize(tags)
-    end
+    local ghost = Framework.Ghost:findGhostForEntity(entity)
+    local tags = event.tags or (ghost and ghost.tags)
+    local config, h_flipped, v_flipped = This.fo:deserialize(tags)
 
     -- fix up older blueprint configurations
     if config then
@@ -56,45 +40,32 @@ local function on_entity_created(event)
         v_flipped = bit32.band(tags.flip_index - 1, 2) == 2
     end
 
-    local tag_reverse = h_flipped ~= v_flipped
-    local player_reverse = false
-
-    if player_index and not pre_build then
-        pre_build = Framework.Ghost:getPreBuild(player_index)
-    end
-
-    if pre_build then
-        local player_h_flipped = pre_build.flip_horizontal or false
-        local player_v_flipped = pre_build.flip_vertical or false
-
-        -- if the blueprint was flipped, revert the flip bits
-        h_flipped = player_h_flipped ~= h_flipped
-        v_flipped = player_v_flipped ~= v_flipped
-        player_reverse = player_h_flipped ~= player_v_flipped
-    end
-
-    if tag_reverse then
-        entity.direction = player_reverse and Direction.next(entity.direction) or Direction.previous(entity.direction)
-    end
+    -- create() takes the direction before applying the saved pin order.
+    if h_flipped ~= v_flipped then entity.direction = Direction.previous(entity.direction) end
 
     local area = Area.new(entity.selection_box)
 
-    -- find all the ghosts that are covered by the new entity
-    -- Those would be placed by paste / blueprint and the main entity
-    -- will pick them up and revive (to keep e.g. wire connections)
+    -- Match stamped pins by index, since pins 2 through 16 share a name.
+    ---@type table<integer|string, {entity: LuaEntity}>
     local attached_ghosts = Framework.Ghost:findGhostsInArea(area, function(ghost)
-        -- if the ghost has tags with an iopin_index (therefore represents an IO Pin),
-        -- store it under the iopin index value, not its name. The creation code will
-        -- pick it up using the index because most pins have the same name.
-        local iopin_index = ghost.tags and ghost.tags['iopin_index']
-        return iopin_index and iopin_index or ghost.entity.ghost_name
+        return (ghost.tags and ghost.tags.iopin_index) or ghost.entity.ghost_name
     end)
-
-    -- when doing direct build with cut and paste, then all the entities
-    -- (iopins and power) have already been built before the main oc is
-    -- built. Pick up those; the OC needs to adopt them and not build new
-    -- entities.
     local attached_entities = This.other:findEntitiesInArea(area)
+
+    -- Some instant builders deliver the main while the remaining stamped
+    -- parts are still ghosts whose build events have not reached this mod.
+    if tags and table_size(attached_entities) + table_size(attached_ghosts) < const.max_pin_count + 1 then
+        for _, part in pairs(entity.surface.find_entities_filtered {
+            area = area, type = 'entity-ghost', force = entity.force,
+            ghost_name = { const.pin_one_entity_name, const.pin_entity_name, const.powerpole_name },
+        }) do
+            local part_tags = part.tags
+            local key = part.ghost_name == const.powerpole_name and const.powerpole_name or (part_tags and part_tags.iopin_index)
+            if key and not (attached_ghosts[key] or attached_entities[key]) then
+                attached_ghosts[key] = { entity = part }
+            end
+        end
+    end
 
     This.fo:create {
         main = entity,
@@ -114,7 +85,9 @@ local function on_attached_entity_created(event)
 
     script.register_on_object_destroyed(entity)
 
-    This.other:registerEntity(entity, event.tags)
+    if not This.fo:adoptLatePart(entity, event.tags) then
+        This.other:registerEntity(entity, event.tags)
+    end
 end
 
 ---@param event EventData.on_player_mined_entity | EventData.on_robot_mined_entity | EventData.on_space_platform_mined_entity | EventData.script_raised_destroy

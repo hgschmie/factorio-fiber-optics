@@ -182,7 +182,7 @@ FiberOptics.INTERNAL_CFG = {
 
 ---@class fo.FoAdoptParams
 ---@field entity fo.AttachedEntity?
----@field ghost ff2.ghost_manager.AttachedEntity?
+---@field ghost {entity: LuaEntity}?
 ---@field main LuaEntity
 ---@field pos MapPosition
 
@@ -252,36 +252,6 @@ function FiberOptics:configureLed(fo_entity, index)
 end
 
 ---@param direction defines.direction
----@return boolean
-local function is_vertical(direction)
-    return direction == defines.direction.north or direction == defines.direction.south
-end
-
----@param direction defines.direction
----@return boolean
-local function is_horizontal(direction)
-    return direction == defines.direction.west or direction == defines.direction.east
-end
-
----@param direction defines.direction
----@param h_flipped boolean
----@param v_flipped boolean
----@return defines.direction direction
----@return boolean reverse
-local function compute_flip(direction, h_flipped, v_flipped)
-    local reverse = h_flipped ~= v_flipped
-
-    if h_flipped then
-        direction = is_horizontal(direction) and Direction.previous(direction) or Direction.next(direction)
-    end
-    if v_flipped then
-        direction = is_vertical(direction) and Direction.previous(direction) or Direction.next(direction)
-    end
-
-    return direction, reverse
-end
-
----@param direction defines.direction
 ---@param h_flipped boolean
 ---@param v_flipped boolean
 ---@return defines.direction direction
@@ -292,10 +262,75 @@ local function compute_rflip(direction, h_flipped, v_flipped)
     return Direction.next(direction), true
 end
 
+-- Pins 1, 5, 9 and 13 occupy the four corners. A single reflection
+-- swaps diagonals relative to the direction Factorio gave the main.
+---@param fo fo.FiberOptics
+---@param pin LuaEntity
+---@param idx integer
+local function align_corner(fo, pin, idx)
+    local p, center = pin.position, fo.main.position
+    local on_main_diagonal = (p.x < center.x) == (p.y < center.y)
+    local expected = (fo.main.direction + idx - 1) % 8 == 0
+    if on_main_diagonal == expected then return false end
+
+    fo.main.direction = Direction.next(fo.main.direction)
+    fo.reverse = not fo.reverse
+    -- The old blueprint format stores two flags. Only their parity
+    -- affects the order of the numbered pins.
+    fo.h_flipped = not fo.h_flipped
+    return true
+end
+
+---@param switch LuaEntity
+local function configure_powerpole(switch)
+    switch.operable = false
+    local control = assert(switch.get_or_create_control_behavior()) --[[@as LuaGenericOnOffControlBehavior]]
+    control.connect_to_logistic_network = false
+end
+
+-- A late part brings its own wires. Replace only an unwired part that
+-- was generated for a missing blueprint component.
+---@param entity LuaEntity
+---@param tags Tags?
+---@return boolean
+function FiberOptics:adoptLatePart(entity, tags)
+    local idx = tags and tags.iopin_index
+    local power = entity.name == const.powerpole_name
+    if not power and type(idx) ~= 'number' then return false end
+    local main = entity.surface.find_entity(const.main_entity_name, entity.position)
+    if not main or main.force ~= entity.force then return false end
+    local fo = self:getEntity(main.unit_number)
+    if not fo then return false end
+    local missing = fo.state.placeholders
+    local key = power and const.powerpole_name or idx
+    if not (missing and missing[key]) then return false end
+
+    local old = power and fo.internal.powerpole or fo.iopin[idx]
+    if not (old and old.valid and old.name == entity.name) then return false end
+    for _, connector in pairs(old.get_wire_connectors(false)) do
+        if #connector.connections > 0 then return false end
+    end
+    if power then
+        assert(entity.teleport(old.position))
+        entity.minable_flag = false
+        entity.destructible = false
+        configure_powerpole(entity)
+        fo.internal.powerpole = entity
+    else
+        if (idx - 1) % 4 == 0 and align_corner(fo, entity, idx) then self:repositionPins(fo) end
+        assert(entity.teleport(old.position))
+        This.pin:replace(fo, entity, idx)
+    end
+    old.destroy()
+    missing[key] = nil
+    if not next(missing) then fo.state.placeholders = nil end
+    return true
+end
+
 ---@class fo.FoCreateParams
 ---@field main LuaEntity
----@field attached_entities fo.AttachedEntity[]?
----@field attached_ghosts table<any, ff2.ghost_manager.AttachedEntity>
+---@field attached_entities table<integer|string, fo.AttachedEntity>
+---@field attached_ghosts table<integer|string, {entity: LuaEntity}>
 ---@field config fo.FiberOpticsConfig?
 ---@field h_flipped boolean?
 ---@field v_flipped boolean?
@@ -317,7 +352,6 @@ function FiberOptics:create(cfg)
     ---@type fo.FiberOptics
     local fo_entity = {
         main = cfg.main,
-        direction = cfg.main.direction,
         reverse = reverse,
         h_flipped = h_flipped,
         v_flipped = v_flipped,
@@ -332,6 +366,16 @@ function FiberOptics:create(cfg)
 
     fo_entity.main.direction = direction
 
+    -- Read stamped coordinates before adopt() moves the pins to the sprite.
+    for idx = 1, const.max_pin_count, 4 do
+        local part = cfg.attached_entities[idx] or cfg.attached_ghosts[idx]
+        if part and part.entity.valid then
+            align_corner(fo_entity, part.entity, idx)
+            break
+        end
+    end
+
+    local placeholders = {}
     -- add io pins
     for i = 1, const.max_pin_count do
         local pos = This.pin:position {
@@ -352,6 +396,7 @@ function FiberOptics:create(cfg)
         if entity then
             This.pin:adopt(fo_entity.main.unit_number, entity, i)
         else
+            placeholders[i] = true
             entity = This.pin:create {
                 main = fo_entity.main,
                 idx = i,
@@ -377,6 +422,7 @@ function FiberOptics:create(cfg)
         }
 
         if not entity then
+            if internal_cfg.name == const.powerpole_name then placeholders[internal_cfg.name] = true end
             entity = assert(self:createInternal {
                 main = fo_entity.main,
                 name = internal_cfg.name,
@@ -391,14 +437,8 @@ function FiberOptics:create(cfg)
         fo_entity.internal[internal_cfg.id] = entity
     end
 
-    -- configure entities
-
-    -- change when power switch GUI adheres to distance rules
-    fo_entity.internal.powerpole.operable = false
-
-    -- power switch
-    local pp_control = assert(fo_entity.internal.powerpole.get_or_create_control_behavior()) --[[@as LuaGenericOnOffControlBehavior ]]
-    pp_control.connect_to_logistic_network = false
+    if cfg.config and next(placeholders) then fo_entity.state.placeholders = placeholders end
+    configure_powerpole(fo_entity.internal.powerpole)
 
     self:configureLed(fo_entity, 1)
     self:configureLed(fo_entity, 2)
@@ -488,7 +528,6 @@ function FiberOptics:rotate(entity_id, previous_direction, player)
     local fo_entity = self:getEntity(entity_id)
     if not fo_entity then return false end
 
-    local direction = (fo_entity.direction + (fo_entity.main.direction - previous_direction)) % table_size(defines.direction)
     local move_list = {}
 
     -- check that each iopin can be moved to the new position. If any pin can
@@ -509,8 +548,6 @@ function FiberOptics:rotate(entity_id, previous_direction, player)
         end
     end
 
-    fo_entity.direction = direction
-
     for _, io_pin in pairs(fo_entity.iopin) do
         io_pin.teleport(move_list[io_pin.unit_number])
     end
@@ -528,17 +565,12 @@ function FiberOptics:flip(entity_id, mode, player)
     local fo_entity = self:getEntity(entity_id)
     if not fo_entity then return false end
 
-    local h_flipped = fo_entity.h_flipped
-    local v_flipped = fo_entity.v_flipped
-
-    if mode then
-        h_flipped = not h_flipped
-    else
-        v_flipped = not v_flipped
-    end
-
-    local main_direction, reverse = compute_flip(fo_entity.direction, h_flipped, v_flipped)
-
+    -- Pin 1 is on a corner. Reflect its current corner in world space,
+    -- including any rotations performed after the blueprint was placed.
+    local direction = fo_entity.main.direction
+    local vertical = direction == defines.direction.north or direction == defines.direction.south
+    local main_direction = (mode == vertical) and Direction.next(direction) or Direction.previous(direction)
+    local reverse = not fo_entity.reverse
     local move_list = {}
 
     -- check that each iopin can be moved to the new position. If any pin can
@@ -558,8 +590,11 @@ function FiberOptics:flip(entity_id, mode, player)
         end
     end
 
-    fo_entity.h_flipped = h_flipped
-    fo_entity.v_flipped = v_flipped
+    if mode then
+        fo_entity.h_flipped = not fo_entity.h_flipped
+    else
+        fo_entity.v_flipped = not fo_entity.v_flipped
+    end
     fo_entity.reverse = reverse
     fo_entity.main.direction = main_direction
 
