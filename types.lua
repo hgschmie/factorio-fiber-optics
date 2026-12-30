@@ -34,6 +34,7 @@
 ---@field main LuaEntity
 ---@field status defines.entity_status?
 ---@field iopin LuaEntity[]
+---@field pin_ids integer[] -- unit numbers cannot be read after surface cleanup
 ---@field internal table<string, LuaEntity>
 ---@field reverse boolean
 ---@field h_flipped boolean

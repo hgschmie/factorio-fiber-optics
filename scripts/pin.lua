@@ -59,17 +59,16 @@ end
 ---@param died boolean?
 ---@param killer_entity LuaEntity?
 function Pins:deleteOrDiePinsForEntity(fo_entity, died, killer_entity)
-    for _, pin in pairs(fo_entity.iopin) do
+    for idx, pin in pairs(fo_entity.iopin) do
         if (pin and pin.valid) then
-            local pin_id = pin.unit_number
             pin.destructible = true
             if died then
                 pin.die(killer_entity and killer_entity.force, killer_entity)
             else
                 pin.destroy()
             end
-            delete_pin(pin_id)
         end
+        delete_pin(fo_entity.pin_ids[idx])
     end
 end
 
@@ -127,6 +126,7 @@ function Pins:replace(fo, entity, idx)
     delete_pin(fo.iopin[idx].unit_number)
     self:adopt(fo.main.unit_number, entity, idx)
     fo.iopin[idx] = entity
+    fo.pin_ids[idx] = entity.unit_number
 end
 
 ---@class fo.PinPositionParams

@@ -359,6 +359,7 @@ function FiberOptics:create(cfg)
         h_flipped = h_flipped,
         v_flipped = v_flipped,
         iopin = {},
+        pin_ids = {},
         internal = {},
         state = {
             strand_names = {},
@@ -408,6 +409,7 @@ function FiberOptics:create(cfg)
         end
 
         fo_entity.iopin[i] = entity
+        fo_entity.pin_ids[i] = entity.unit_number
     end
 
     -- add remaining innards
@@ -469,6 +471,7 @@ function FiberOptics:create(cfg)
     power_control.circuit_enable_disable = true
     power_control.circuit_condition = { comparator = '>', first_signal = power_signal, constant = 0, } --[[@as CircuitConditionDefinition ]]
 
+    script.register_on_object_destroyed(cfg.main)
     self:setEntity(cfg.main.unit_number, fo_entity)
 
     return fo_entity

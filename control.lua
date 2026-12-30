@@ -85,9 +85,8 @@ local function on_attached_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
 
-    script.register_on_object_destroyed(entity)
-
     if not This.fo:adoptLatePart(entity, event.tags) then
+        script.register_on_object_destroyed(entity)
         This.other:registerEntity(entity, event.tags)
     end
 end
@@ -122,11 +121,19 @@ end
 
 ---@param event EventData.on_object_destroyed
 local function on_object_destroyed(event)
-    if This.fo:destroyOrDie(event.useful_id) then
-        Framework.gui_manager:destroyGuiByEntityId(event.useful_id)
+    if event.type ~= defines.target_type.entity then return end
+
+    -- Destruction events are delayed. Revival can already have reused the
+    -- same unit number for a live connector or a new pending part.
+    local id = event.useful_id
+    local fo = This.fo:getEntity(id)
+    if fo and not fo.main.valid then
+        This.fo:destroyOrDie(id)
+        Framework.gui_manager:destroyGuiByEntityId(id)
     end
 
-    This.other:deleteAttachedEntity(event.useful_id)
+    local part = This.storage().attached_entities[id]
+    if part and not part.entity.valid then This.other:deleteAttachedEntity(id) end
 end
 
 --------------------------------------------------------------------------------
