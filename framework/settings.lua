@@ -5,6 +5,7 @@
 local table = require('stdlib.utils.table')
 
 ----------------------------------------------------------------------------------------------------
+---@cast Framework +?
 assert(Framework)
 
 ---@enum FrameworkSettings.name

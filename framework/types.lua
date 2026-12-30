@@ -3,14 +3,13 @@
 --- framework types
 ----------------------------------------------------------------------------------------------------
 
+---@class (partial) FactorioStorage
+---@field framework table<string, any>?
+storage = {}
+
 ----------------------------------------------------------------------------------------------------
 --- ghost_manager.lua
 ----------------------------------------------------------------------------------------------------
-
---@field name string
---@field position MapPosition
---@field surface_index number
---@field direction defines.direction
 
 ---@class ff2.ghost_manager.AttachedEntity
 ---@field entity LuaEntity

@@ -7,7 +7,9 @@
 --      - redo destruction will save config/tombstone for undo
 --   - entities dying
 ------------------------------------------------------------------------
+---@cast script +?
 assert(script)
+---@cast Framework +?
 assert(Framework)
 
 local Event = require('stdlib.event.event')

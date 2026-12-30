@@ -1,6 +1,7 @@
 ------------------------------------------------------------------------
 -- Represents a single, open gui, loosely inspired by flib
 ------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local util = require('util')
@@ -28,15 +29,86 @@ require('stdlib.utils.string')
 ---@field handler table<defines.events, string>? Handlers to assign to this element.
 ---@field elem_tags table<string, any>? Post-creation modifications to the element tags.
 
---- A GUI element definition. This extends `LuaGuiElement.add_param` with several new attributes.
----@class framework.gui.element_definition: LuaGuiElement.add_param.base
----@field style_mods table<string, any>? Post-creation modifications to make to the element's style.
----@field elem_mods table<string, any>? Post-creation modifications to make to the element itself.
----@field drag_target string? Set the element's drag target to the element whose name matches this string. The drag target must be present in the UI component tree before assigning it.
----@field handler table<defines.events, string>? Handlers to assign to this element.
----@field children framework.gui.element_definition[]? Children to add to this element.
----@field tab framework.gui.element_definition? To add a tab, specify `tab` and `content` and leave all other fields unset.
----@field content framework.gui.element_definition? To add a tab, specify `tab` and `content` and leave all other fields unset.
+---@class framework.gui.definition.button: LuaGuiElement.add_param.button, framework.gui.element_extras
+
+---@class framework.gui.definition.sprite_button: LuaGuiElement.add_param.sprite_button, framework.gui.element_extras
+
+---@class framework.gui.definition.checkbox: LuaGuiElement.add_param.checkbox, framework.gui.element_extras
+
+---@class framework.gui.definition.flow: LuaGuiElement.add_param.flow, framework.gui.element_extras
+
+---@class framework.gui.definition.frame: LuaGuiElement.add_param.frame, framework.gui.element_extras
+
+---@class framework.gui.definition.line: LuaGuiElement.add_param.line, framework.gui.element_extras
+
+---@class framework.gui.definition.progressbar: LuaGuiElement.add_param.progressbar, framework.gui.element_extras
+
+---@class framework.gui.definition.table: LuaGuiElement.add_param.table, framework.gui.element_extras
+
+---@class framework.gui.definition.textfield: LuaGuiElement.add_param.textfield, framework.gui.element_extras
+
+---@class framework.gui.definition.radiobutton: LuaGuiElement.add_param.radiobutton, framework.gui.element_extras
+
+---@class framework.gui.definition.sprite: LuaGuiElement.add_param.sprite, framework.gui.element_extras
+
+---@class framework.gui.definition.scroll_pane: LuaGuiElement.add_param.scroll_pane, framework.gui.element_extras
+
+---@class framework.gui.definition.drop_down: LuaGuiElement.add_param.drop_down, framework.gui.element_extras
+
+---@class framework.gui.definition.list_box: LuaGuiElement.add_param.list_box, framework.gui.element_extras
+
+---@class framework.gui.definition.camera: LuaGuiElement.add_param.camera, framework.gui.element_extras
+
+---@class framework.gui.definition.choose_elem_button: LuaGuiElement.add_param.choose_elem_button, framework.gui.element_extras
+
+---@class framework.gui.definition.text_box: LuaGuiElement.add_param.text_box, framework.gui.element_extras
+
+---@class framework.gui.definition.slider: LuaGuiElement.add_param.slider, framework.gui.element_extras
+
+---@class framework.gui.definition.minimap: LuaGuiElement.add_param.minimap, framework.gui.element_extras
+
+---@class framework.gui.definition.tab: LuaGuiElement.add_param.tab, framework.gui.element_extras
+
+---@class framework.gui.definition.switch: LuaGuiElement.add_param.switch, framework.gui.element_extras
+
+---@class framework.gui.definition.inventory: LuaGuiElement.add_param.inventory, framework.gui.element_extras
+
+--- These four element types have no extra construction parameters.
+---@class framework.gui.definition.common: LuaGuiElement.add_param.base, framework.gui.element_extras
+---@field type "label"|"entity-preview"|"empty-widget"|"tabbed-pane"
+
+--- One Factorio GUI element with the framework fields available on every variant.
+---@alias framework.gui.single_element_definition
+---| framework.gui.definition.button
+---| framework.gui.definition.sprite_button
+---| framework.gui.definition.checkbox
+---| framework.gui.definition.flow
+---| framework.gui.definition.frame
+---| framework.gui.definition.line
+---| framework.gui.definition.progressbar
+---| framework.gui.definition.table
+---| framework.gui.definition.textfield
+---| framework.gui.definition.radiobutton
+---| framework.gui.definition.sprite
+---| framework.gui.definition.scroll_pane
+---| framework.gui.definition.drop_down
+---| framework.gui.definition.list_box
+---| framework.gui.definition.camera
+---| framework.gui.definition.choose_elem_button
+---| framework.gui.definition.text_box
+---| framework.gui.definition.slider
+---| framework.gui.definition.minimap
+---| framework.gui.definition.tab
+---| framework.gui.definition.switch
+---| framework.gui.definition.inventory
+---| framework.gui.definition.common
+
+--- A GUI tab element contains only a tab and content which in turn are definitions
+---@class framework.gui.tab_element_definition
+---@field tab framework.gui.single_element_definition To add a tab, specify `tab` and `content`
+---@field content framework.gui.single_element_definition To add a tab, specify `tab` and `content`
+
+---@alias framework.gui.element_definition framework.gui.single_element_definition|framework.gui.tab_element_definition
 
 ---@class framework.gui.create
 ---@field type string GUI type
@@ -44,7 +116,7 @@ require('stdlib.utils.string')
 ---@field gui_events framework.gui_events? All known events for this GUI.
 ---@field custominput_events framework.custominput_events? Map of all known custom input events
 ---@field context framework.gui.context? Context element
----@field entity_id number? The entity for which a gui is created
+---@field entity_id uint64? The entity for which a gui is created
 ---@field player_index integer
 
 ---@class framework.gui
@@ -56,7 +128,7 @@ require('stdlib.utils.string')
 ---@field ui_elements table<string, LuaGuiElement> All known elements in the UI.
 ---@field root LuaGuiElement? Root element of the tree.
 ---@field event_handlers table<defines.events, table<string, string>> -- map from the event to the handler name. The handler can not be stored here because it is not serializable
----@field entity_id number? The entity for which the Gui has been opened
+---@field entity_id integer? The entity for which the Gui has been opened
 ---@field player_index integer
 ---@field context framework.gui.context?
 local FrameworkGui = {
@@ -141,7 +213,7 @@ local extra_fields = {
 
 --- Creates a new LuaGuiElement from a Framework element definition. Any defined children will recursively created and attached.
 ---@param parent LuaGuiElement The parent element that this child will be attached to.
----@param child framework.gui.element_definition A gui element definition. May have additional children.
+---@param child framework.gui.single_element_definition A gui element definition. May have additional children.
 ---@return LuaGuiElement gui_element The new gui element
 function FrameworkGui:createChildElement(parent, child)
     ---@type framework.gui.element_extras
@@ -206,7 +278,7 @@ end
 
 --- Adds a child in a new tab to an existing tab group.
 ---@param parent LuaGuiElement
----@param child framework.gui.element_definition The elements that are added to the tab.
+---@param child framework.gui.tab_element_definition The elements that are added to the tab.
 ---@return LuaGuiElement gui_element The content of the tab.
 function FrameworkGui:addTab(parent, child)
     local tab = self:createChildElement(parent, assert(child.tab))
@@ -230,7 +302,6 @@ function FrameworkGui:addChildElements(parent, children, existing_elements)
         -- validate and move existing elements into the internal ui_elements array
         for _, element in pairs(existing_elements) do
             assert(element and element.valid)
-            assert(element.name, 'Can not add an external element without name: ' .. serpent.line(element))
             local gui_name = self:generateGuiName(element.name)
 
             assert(not self.ui_elements[gui_name], "A UI element named '" .. gui_name .. "' was already defined!")
@@ -245,15 +316,19 @@ function FrameworkGui:addChildElements(parent, children, existing_elements)
         and children --[[@as framework.gui.element_definition[] ]]
         or { children --[[@as framework.gui.element_definition ]] }
 
+    ---@cast children framework.gui.element_definition[]
     local root
     for _, child in pairs(children) do
         ---@diagnostic disable-next-line: undefined-field
         assert(not child[1], 'children as arrays are not supported, use the children attribute!')
 
+        ---@type LuaGuiElement
         local gui_element
         if child.type then
+            ---@cast child framework.gui.single_element_definition
             gui_element = self:createChildElement(parent, child)
         elseif child.tab and child.content then
+            ---@cast child framework.gui.tab_element_definition
             gui_element = self:addTab(parent, child)
         elseif table_size(child) > 0 then
             error('Invalid element: ' .. serpent.line(child))

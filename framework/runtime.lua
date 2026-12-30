@@ -1,7 +1,9 @@
 ----------------------------------------------------------------------------------------------------
 -- access to the framework provided runtime storage - ported from flib
 ----------------------------------------------------------------------------------------------------
+---@cast script +?
 assert(script)
+---@cast Framework +?
 assert(Framework)
 
 local Player = require('stdlib.event.player')

@@ -1,7 +1,9 @@
 --------------------------------------------------------------------------------
 -- Ticker and iterators
 --------------------------------------------------------------------------------
+---@cast script +?
 assert(script)
+---@cast Framework +?
 assert(Framework)
 
 -- Factorio Framework 2 (ff2)

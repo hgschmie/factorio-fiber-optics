@@ -2,6 +2,7 @@
 -- styles supplied by the framework - from flib
 ----------------------------------------------------------------------------------------------------
 assert(data and data.raw)
+---@cast Framework +?
 assert(Framework)
 
 local data_util = require('framework.prototypes.data-util')
@@ -34,7 +35,7 @@ local function gen_slot(x, y, default_offset)
     }
 end
 
-local function gen_slot_button(x, y, default_offset, glow)
+local function gen_slot_button(x, y, default_offset, _glow)
     default_offset = default_offset or 0
     return {
         type = 'button_style',

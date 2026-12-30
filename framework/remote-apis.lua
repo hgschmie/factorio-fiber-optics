@@ -6,6 +6,7 @@
 --
 ----------------------------------------------------------------------------------------------------
 
+---@cast Framework +?
 assert(Framework)
 
 -- Factorio Framework 2 (ff2)
@@ -18,6 +19,7 @@ assert(Framework)
 ---@field runtime fun()
 local RemoteApis = {
     runtime = function()
+        ---@cast script +?
         assert(script)
         if not (This and This.remote_apis) then return end
 
