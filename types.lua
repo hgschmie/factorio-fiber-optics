@@ -14,6 +14,7 @@
 -- Each hub is connected to a single pin on a fiber connector and carries a red and a green signal
 
 ---@class fo.FiberStrand
+---@field strand_index integer? -- layout of debug hubs
 ---@field endpoint_count integer
 ---@field endpoints LuaEntity[]
 ---@field hubs fo.FiberHub[]

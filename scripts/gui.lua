@@ -818,9 +818,11 @@ local function add_signals(gui, gui_type, idx, get_entity)
     local gui_element = assert(gui:findElement((gui_type .. '-view-%d'):format(idx)))
     gui_element.clear()
 
-    local signal_count = 0
+    local entity = get_entity()
+    if not (entity and entity.valid) then return end
+
     for _, connector_id in pairs { defines.wire_connector_id.circuit_red, defines.wire_connector_id.circuit_green } do
-        local signals = assert(get_entity()).get_signals(connector_id)
+        local signals = entity.get_signals(connector_id)
         if signals then
             for _, signal in ipairs(signals) do
                 gui_element.add {
@@ -833,7 +835,6 @@ local function add_signals(gui, gui_type, idx, get_entity)
                     elem_tooltip = signal_converter:signal_to_elem_id(signal),
                     enabled = true,
                 }
-                signal_count = signal_count + 1
             end
         end
     end

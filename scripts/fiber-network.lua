@@ -57,30 +57,37 @@ function Network:deleteSurfaceNetwork(surface_index)
     all_surface_networks[surface_index] = nil
 end
 
+---@param surface LuaSurface
+---@param idx integer
+---@param strand_index integer
+---@return LuaEntity
+local function create_hub(surface, idx, strand_index)
+    local hub = assert(surface.create_entity {
+        name = HUB_ENTITY_NAME,
+        -- spread out for debugging visibility
+        position = DEBUG_MODE and { x = idx * 4, y = strand_index * 4 } or { x = 0, y = 0 },
+        force = 'neutral',
+    })
+    hub.operable = false
+    hub.destructible = false
+    return hub
+end
+
 ---@param surface_index integer
 ---@param strand_index integer
 ---@return fo.FiberStrand fiber_strand
 local function create_fiber_strand(surface_index, strand_index)
-    local neutral_force = assert(game.forces['neutral'])
-
     ---@type fo.FiberHub[]
     local hubs = {}
 
     local surface = assert(game.surfaces[surface_index])
 
     for idx = 1, const.max_hub_count, 1 do
-        hubs[idx] = {
-            hub = assert(surface.create_entity {
-                name = HUB_ENTITY_NAME,
-                -- spread out for debugging visibility
-                position = DEBUG_MODE and { x = idx * 4, y = strand_index * 4 } or { x = 0, y = 0 },
-                force = neutral_force,
-            }),
-        }
-        hubs[idx].hub.operable = false
+        hubs[idx] = { hub = create_hub(surface, idx, strand_index) }
     end
 
     return {
+        strand_index = strand_index,
         endpoint_count = 0,
         endpoints = {},
         hubs = hubs,
@@ -247,6 +254,37 @@ function Network:disconnectEntity(network_id, fo_entity)
     return true
 end
 
+---@param fo_entity fo.FiberOptics
+---@param idx integer
+---@param hub LuaEntity
+---@param connected boolean
+---@return boolean changed
+local function update_pin(fo_entity, idx, hub, connected)
+    local iopin = fo_entity.iopin[idx]
+    if not (iopin and iopin.valid) then return false end
+
+    local changed = false
+    for _, circuit in pairs { defines.wire_connector_id.circuit_red, defines.wire_connector_id.circuit_green } do
+        local pin_connector = assert(iopin.get_wire_connector(circuit, true))
+        local hub_connector = assert(hub.get_wire_connector(circuit, true))
+        local is_connected = pin_connector.is_connected_to(hub_connector, defines.wire_origin.player)
+            or pin_connector.is_connected_to(hub_connector, defines.wire_origin.script)
+
+        if connected and fo_entity.config.enabled and fo_entity.config.connected_pins[circuit][idx] then
+            if not is_connected then
+                pin_connector.connect_to(hub_connector, false, WIRE_TYPE)
+                changed = true
+            end
+        elseif is_connected then
+            -- Debug mode creates player wires.
+            pin_connector.disconnect_from(hub_connector, defines.wire_origin.player)
+            pin_connector.disconnect_from(hub_connector, defines.wire_origin.script)
+            changed = true
+        end
+    end
+    return changed
+end
+
 ---@param network_id integer
 ---@param fo_entity fo.FiberOptics
 ---@param fiber_strand fo.FiberStrand?
@@ -269,30 +307,20 @@ function Network:updateFiberStrandConnections(network_id, fo_entity, fiber_stran
     local result = false
     -- wire each IO pin to its corresponding hub
     for idx = 1, const.max_hub_count do
-        local iopin = fo_entity.iopin[idx]
-        local hub = fiber_strand.hubs[idx].hub
-
-        if iopin and iopin.valid and hub and hub.valid then
-            for _, circuit in pairs { defines.wire_connector_id.circuit_red, defines.wire_connector_id.circuit_green } do
-                local pin_connector = assert(iopin.get_wire_connector(circuit, true))
-                local hub_connector = assert(hub.get_wire_connector(circuit, true))
-
-                local is_connected = pin_connector.is_connected_to(hub_connector, defines.wire_origin.player)
-                    or pin_connector.is_connected_to(hub_connector, defines.wire_origin.script)
-
-                -- only connect if the connector is enabled, a strand name is present and a connection was requested
-                if fo_entity.config.enabled and strand_name and fo_entity.config.connected_pins[circuit][idx] then
-                    if not is_connected then
-                        pin_connector.connect_to(hub_connector, false, WIRE_TYPE)
-                        result = true
-                    end
-                elseif is_connected then
-                    -- disconnect both player and script wires (debug mode creates player wires)
-                    pin_connector.disconnect_from(hub_connector, defines.wire_origin.player)
-                    pin_connector.disconnect_from(hub_connector, defines.wire_origin.script)
-                    result = true
+        local entry = fiber_strand.hubs[idx]
+        if entry.hub.valid then
+            result = update_pin(fo_entity, idx, entry.hub, strand_name ~= nil) or result
+        elseif strand_name then
+            -- Chunk deletion can remove hubs while their endpoints survive.
+            -- Keep the description and restore every endpoint on this color.
+            entry.hub = create_hub(main.surface, idx, fiber_strand.strand_index or 0)
+            for id, endpoint in pairs(fiber_strand.endpoints) do
+                local fo = This.fo:getEntity(id)
+                if fo and endpoint.valid and fo.state.strand_names[network_id] == strand_name then
+                    update_pin(fo, idx, entry.hub, true)
                 end
             end
+            result = true
         end
     end
 
