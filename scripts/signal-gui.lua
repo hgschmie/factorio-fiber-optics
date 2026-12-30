@@ -71,23 +71,18 @@ function Gui.guiUpdater(gui)
     local player = Player.get(gui.player_index)
     if not player then return false end
 
-    local entity = player.selected
-    if not (entity and entity.valid) then return false end
-
     ---@type fo.SignalGuiContext
     local context = gui.context
-    local iopin = context.iopin
+    local iopin, fo_entity = This.pin:findSelectedPin(player)
+    if not (iopin and fo_entity and iopin == context.iopin) then
+        Framework.render:clearRenderedText(gui.player_index)
+        return false
+    end
 
     local text = { const.IOPIN_CAPTION, iopin.index }
-
-    ---@type fo.FiberOptics
-    local fo_entity = This.fo:getEntity(iopin.entity_id)
-    if  fo_entity then
-        ---@type fo.FoPinCaption
-        local caption = This.fo:getCaptionForPin(fo_entity, iopin.index)
-        if caption.desc and caption.desc.title ~= '' then
-            text = { '', { const.IOPIN_CAPTION, iopin.index }, ': ', caption.desc.title }
-        end
+    local caption = This.fo:getCaptionForPin(fo_entity, iopin.index)
+    if caption.desc and caption.desc.title ~= '' then
+        text = { '', { const.IOPIN_CAPTION, iopin.index }, ': ', caption.desc.title }
     end
 
     -- update label
@@ -166,12 +161,9 @@ local function on_selected_entity_changed(event)
     local player = Player.get(event.player_index)
     if not player then return end
 
-    local entity = player.selected
-    if entity and entity.valid then
-        local iopin = This.pin:findPin(entity.unit_number)
-        if iopin then
-            Gui.openGui(player, iopin)
-        end
+    local iopin = This.pin:findSelectedPin(player)
+    if iopin then
+        Gui.openGui(player, iopin)
     else
         Gui.closeGui(event.player_index)
     end

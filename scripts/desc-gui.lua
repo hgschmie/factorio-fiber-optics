@@ -30,6 +30,9 @@ local function get_gui_event_definition()
             onDescTitleConfirmed = Gui.onDescTitleConfirmed,
             onDescBodyChanged = Gui.onDescBodyChanged,
         },
+        callback = function(gui)
+            return This.fo:getEntityForPlayer(gui.entity_id, gui.player_index) ~= nil
+        end,
         cleanup = function(gui)
             if not (gui.context.button and gui.context.button.valid) then return false end
             -- untoggle button that opened the description window
@@ -184,7 +187,7 @@ function Gui.onReturnToMain(event, gui)
     Framework.gui_manager:destroyGui(event.player_index, gui.type)
 
     local main_gui = Framework.gui_manager:findGui(event.player_index, This.gui.MAIN_GUI_NAME)
-    if main_gui then
+    if main_gui and This.fo:getEntityForPlayer(main_gui.entity_id, event.player_index) then
         local player = Player.get(event.player_index)
         player.opened = main_gui.root
     else
@@ -195,6 +198,11 @@ end
 ---@param event EventData.on_gui_click
 ---@param gui framework.gui
 function Gui.onConfirmDesc(event, gui)
+    if not This.fo:getEntityForPlayer(gui.entity_id, event.player_index) then
+        Framework.gui_manager:destroyGuiByPlayer(event.player_index)
+        return
+    end
+
     ---@type fo.DescGuiContext
     local context = gui.context
 

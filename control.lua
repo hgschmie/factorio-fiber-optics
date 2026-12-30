@@ -177,7 +177,13 @@ end
 local function on_selected_entity_changed(event)
     local player = Player.get(event.player_index)
 
-    This.pin:displayCaption(player.selected, event.player_index)
+    This.pin:displayCaption(player)
+end
+
+---@param event EventData.on_player_changed_force
+local function on_player_changed_force(event)
+    Framework.gui_manager:destroyGuiByPlayer(event.player_index)
+    Framework.render:clearRenderedText(event.player_index)
 end
 
 --------------------------------------------------------------------------------
@@ -288,6 +294,7 @@ local function register_events()
 
     -- selection change (pin label hovers)
     Event.register(defines.events.on_selected_entity_changed, on_selected_entity_changed)
+    Event.register(defines.events.on_player_changed_force, on_player_changed_force)
 
     -- Configuration changes (startup)
     Event.on_configuration_changed(on_configuration_changed)

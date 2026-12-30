@@ -564,7 +564,7 @@ local values_on_off = table.invert(on_off_values)
 ---@param event EventData.on_gui_switch_state_changed
 ---@param gui framework.gui
 function Gui.onSwitchEnabled(event, gui)
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     fo_entity.config.enabled = on_off_values[event.element.switch_state]
@@ -578,7 +578,7 @@ end
 function Gui.onStrandChanged(event, gui)
     local element = event.element
 
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     if element.selected_index > 0 and element.items[element.selected_index] then
@@ -593,7 +593,7 @@ end
 ---@param event EventData.on_gui_click
 ---@param gui framework.gui
 function Gui.onStrandDeleted(event, gui)
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     local strand_select = assert(gui:findElement('strand_select'))
@@ -624,7 +624,7 @@ end
 ---@param event EventData.on_gui_confirmed
 ---@param gui framework.gui
 function Gui.onNewStrandConfirmed(event, gui)
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     local text = event.element.text:trim()
@@ -659,7 +659,7 @@ end
 function Gui.onNetworkChanged(event, gui)
     local element = event.element
 
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     if element.selected_index > 0 and element.items[element.selected_index] then
@@ -674,7 +674,7 @@ end
 function Gui.onEnableWireSignal(event, gui)
     local element = event.element
 
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     fo_entity.config.connected_pins[element.tags.wire_connector_id][element.tags.index] = element.state
@@ -685,7 +685,7 @@ end
 function Gui.onToggleAllWires(event, gui)
     local element = event.element
 
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     local count = 0
@@ -712,7 +712,7 @@ function Gui.onEditDesc(event, gui)
     ---@type fo.GuiContext
     local context = gui.context
 
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     local network_id = fo_entity.state.networks[context.network_select]
@@ -758,7 +758,7 @@ function Gui.onDeleteDesc(event, gui)
     ---@type fo.GuiContext
     local context = gui.context
 
-    local fo_entity = This.fo:getEntity(gui.entity_id)
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
     if not fo_entity then return end
 
     local network_id = fo_entity.state.networks[context.network_select]
@@ -1061,12 +1061,13 @@ function Gui.onGuiOpened(event)
     if not player then return end
 
     local clicked_entity = event and event.entity --[[@as LuaEntity]]
-    if not clicked_entity then
+    if not (clicked_entity and clicked_entity.valid and clicked_entity.force == player.force) then
         player.opened = nil
         return
     end
 
-    local fo = player.surface.find_entities_filtered {
+    local fo = clicked_entity.surface.find_entities_filtered {
+        force = player.force,
         area = Position(clicked_entity.position):expand_to_area(0.1),
         name = const.main_entity_name
     }
@@ -1127,8 +1128,8 @@ end
 ---@param gui framework.gui
 ---@return boolean
 function Gui.guiUpdater(gui)
-    local fo_entity = This.fo:getEntity(gui.entity_id)
-    if not (fo_entity and fo_entity.main.valid) then return false end
+    local fo_entity = This.fo:getEntityForPlayer(gui.entity_id, gui.player_index)
+    if not fo_entity then return false end
 
     ---@type fo.GuiContext
     local context = gui.context

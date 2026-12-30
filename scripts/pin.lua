@@ -208,30 +208,35 @@ local IOPIN_COLOR = {
     { 1,   1,   0.5 }, -- red and green
 }
 
----@param entity LuaEntity?
----@param player_index integer
-function Pins:displayCaption(entity, player_index)
-    if not (entity and entity.valid) then return end
+---@param player LuaPlayer
+---@return fo.IoPin? iopin
+---@return fo.FiberOptics? fo_entity
+function Pins:findSelectedPin(player)
+    local entity = player.selected
+    if not (entity and entity.valid and entity.force == player.force) then return end
 
     local iopin = self:findPin(entity.unit_number)
     if not iopin then return end
 
-    local color_index = 1
+    local fo = This.fo:getEntityForPlayer(iopin.entity_id, player.index)
+    if fo and fo.iopin[iopin.index] == entity then return iopin, fo end
+end
 
+---@param player LuaPlayer
+function Pins:displayCaption(player)
+    local iopin, fo_entity = self:findSelectedPin(player)
+    if not (iopin and fo_entity) then return end
+
+    local entity = fo_entity.iopin[iopin.index]
+    local caption = This.fo:getCaptionForPin(fo_entity, iopin.index)
     local text = { const.IOPIN_CAPTION, iopin.index }
-
-    local fo_entity = This.fo:getEntity(iopin.entity_id)
-    if fo_entity then
-        local caption = This.fo:getCaptionForPin(fo_entity, iopin.index)
-        if caption.desc and caption.desc.title ~= '' then
-            text = { '', { const.IOPIN_CAPTION, iopin.index }, ': ', caption.desc.title }
-        end
-
-        color_index = color_index + (caption.red and 1 or 0)
-        color_index = color_index + (caption.green and 2 or 0)
+    if caption.desc and caption.desc.title ~= '' then
+        text = { '', { const.IOPIN_CAPTION, iopin.index }, ': ', caption.desc.title }
     end
 
-    Framework.render:renderText(player_index, {
+    local color_index = 1 + (caption.red and 1 or 0) + (caption.green and 2 or 0)
+    Framework.render:renderText(player.index, {
+        players = { player.index },
         text = text,
         surface = entity.surface,
         target = entity,

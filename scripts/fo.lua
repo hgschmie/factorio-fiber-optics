@@ -53,6 +53,15 @@ function FiberOptics:getEntity(entity_id)
     return This.storage().fo[entity_id]
 end
 
+---@param entity_id integer
+---@param player_index integer
+---@return fo.FiberOptics?
+function FiberOptics:getEntityForPlayer(entity_id, player_index)
+    local fo = self:getEntity(entity_id)
+    local player = game.get_player(player_index)
+    if fo and fo.main.valid and player and fo.main.force == player.force then return fo end
+end
+
 ---@param entity_id integer The unit_number of the primary
 ---@param fo_entity fo.FiberOptics?
 function FiberOptics:setEntity(entity_id, fo_entity)
