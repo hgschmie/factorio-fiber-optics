@@ -702,30 +702,64 @@ function FiberOptics:serialize(entity_id)
     }
 end
 
+-- Sparse blueprint arrays can be returned with string keys. A stored
+-- false is an explicit wire setting and must survive the lookup.
+local function indexed_value(values, idx)
+    if type(values) ~= 'table' then return end
+    if values[idx] ~= nil then return values[idx] end
+    return values[tostring(idx)]
+end
+
+---@param saved table?
+---@return fo.FiberOpticsConfig
+function FiberOptics:normalizeConfig(saved)
+    local config = self:getDefaultConfig()
+    if type(saved) ~= 'table' then return config end
+
+    if type(saved.enabled) == 'boolean' then config.enabled = saved.enabled end
+    if type(saved.strand_name) == 'string' and saved.strand_name:find('%S') then
+        config.strand_name = saved.strand_name
+    end
+
+    for circuit, pins in pairs(config.connected_pins) do
+        local flags = indexed_value(saved.connected_pins, circuit)
+        for idx = 1, const.max_pin_count do
+            local value = indexed_value(flags, idx)
+            if type(value) == 'boolean' then pins[idx] = value end
+        end
+    end
+
+    for idx = 1, const.max_pin_count do
+        local desc = indexed_value(saved.descriptions, idx)
+        if type(desc) == 'table' and (type(desc.title) == 'string' or type(desc.body) == 'string') then
+            config.descriptions[idx] = {
+                title = type(desc.title) == 'string' and desc.title or '',
+                body = type(desc.body) == 'string' and desc.body or '',
+            }
+        end
+    end
+    return config
+end
+
 ---@param tags Tags?
 ---@return fo.FiberOpticsConfig? config
 ---@return boolean h_flipped
 ---@return boolean v_flipped
 function FiberOptics:deserialize(tags)
-    if not (tags and tags.config) then return nil, false, false end
-
-    ---@type fo.FiberOpticsConfig
-    local config = util.copy(tags.config)
-
-    local descriptions = {}
-    -- fix up that sparse arrays come out of blueprints as table<string, ...>
-    if config.descriptions then
-        for key, value in pairs(config.descriptions) do
-            local new_key = tonumber(key)
-            if new_key then descriptions[new_key] = value end
-        end
-    end
-    config.descriptions = descriptions
+    if not tags then return nil, false, false end
 
     local h_flipped = tostring(tags.h_flipped) == 'true'
     local v_flipped = tostring(tags.v_flipped) == 'true'
 
-    return config, h_flipped, v_flipped
+    -- Legacy (1.x) blueprints stored only the flip index.
+    local flip_index = tonumber(tags.flip_index)
+    if flip_index and flip_index >= 1 and flip_index <= 4 and flip_index % 1 == 0 then
+        h_flipped = bit32.band(flip_index - 1, 1) == 1
+        v_flipped = bit32.band(flip_index - 1, 2) == 2
+    end
+
+    if tags.config == nil then return nil, h_flipped, v_flipped end
+    return self:normalizeConfig(tags.config), h_flipped, v_flipped
 end
 
 ---@param entity_id integer

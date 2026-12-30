@@ -14,6 +14,7 @@ end
 for id, fo in pairs(entities) do
     if fo.main.valid then
         script.register_on_object_destroyed(fo.main)
+        fo.config = This.fo:normalizeConfig(fo.config)
     else
         This.fo:destroyOrDie(id)
     end

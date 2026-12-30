@@ -10,6 +10,7 @@ Date: ????
     - Clean up connector parts after scripted removal or surface deletion and protect rebuilt connectors from delayed destruction events.
     - Restore signals after a hidden fiber hub is removed and prevent a crash when viewing the affected strand.
     - Restrict connector settings, descriptions and signal displays to players on the owning force.
+    - Prevent crashes when opening connectors built from incomplete blueprints, including those already in a save.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.2
 Date: 2026-10-21

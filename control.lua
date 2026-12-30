@@ -29,18 +29,6 @@ local function on_entity_created(event)
     local tags = event.tags or (ghost and ghost.tags)
     local config, h_flipped, v_flipped = This.fo:deserialize(tags)
 
-    -- fix up older blueprint configurations
-    if config then
-        config.connected_pins = config.connected_pins or This.fo:getDefaultConfig().connected_pins
-        config.descriptions = config.descriptions or {}
-    end
-
-    -- legacy (1.x) blueprints
-    if tags and tags.flip_index then
-        h_flipped = bit32.band(tags.flip_index - 1, 1) == 1
-        v_flipped = bit32.band(tags.flip_index - 1, 2) == 2
-    end
-
     -- create() takes the direction before applying the saved pin order.
     if h_flipped ~= v_flipped then entity.direction = Direction.previous(entity.direction) end
 
