@@ -14,6 +14,17 @@ local const = require('lib.constants')
 local function picker_dollies_moved(event)
     local entity = event.moved_entity
     if not (entity and entity.valid) then return end
+    -- The ghost's wired pins and switch may already be partly built.
+    -- Keep the main over them until construction finishes.
+    if entity.type == 'entity-ghost' and entity.ghost_name == const.main_entity_name then
+        if entity.teleport(event.start_pos) then
+            local player = Player.get(event.player_index)
+            if player then
+                player.create_local_flying_text { position = event.start_pos, text = { const:locale('build_before_moving') } }
+            end
+        end
+        return
+    end
     if entity.name ~= const.main_entity_name then return end
 
     local player = Player.get(event.player_index)
