@@ -10,12 +10,16 @@ local const = require('lib.constants')
 
 --------------------------------------------------------------------------------
 
+---@param event epd.Event
 local function picker_dollies_moved(event)
-    if not (event.moved_entity and event.moved_entity.valid) then return end
-    if event.moved_entity.name ~= const.main_entity_name then return end
+    local entity = event.moved_entity
+    if not (entity and entity.valid) then return end
+    if entity.name ~= const.main_entity_name then return end
 
     local player = Player.get(event.player_index)
-    This.fo:move(event.moved_entity.unit_number, event.start_pos, player)
+    if not player then return end
+    ---@cast entity.unit_number -?
+    This.fo:move(entity.unit_number, event.start_pos, player)
 end
 
 local function picker_dollies_init()

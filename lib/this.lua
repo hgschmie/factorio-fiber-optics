@@ -5,6 +5,7 @@
 local const = require('lib.constants')
 
 ---@class fo.Mod
+---@field other_mods table<string, string>?
 ---@field remote_apis table<string, string>
 ---@field settings ff2.ModSettings
 ---@field fo fo.Fo
@@ -52,10 +53,7 @@ end
 
 --- Setup the global optical connector data structure.
 function This:init()
-    if storage.fo_data then return end
-
-    ---@type fo.Storage
-    storage.fo_data = {
+    storage.fo_data = storage.fo_data or {
         -- connector entities
         fo = {},
         fo_count = 0,
