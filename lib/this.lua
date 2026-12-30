@@ -14,6 +14,7 @@ local const = require('lib.constants')
 ---@field network fo.Network
 ---@field gui fo.Gui
 ---@field desc_gui fo.DescGui
+---@field signal_gui fo.SignalGui
 ---@field console fo.Console
 local This = {
     remote_apis = {

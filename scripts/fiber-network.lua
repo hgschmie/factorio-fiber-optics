@@ -120,9 +120,9 @@ function Network:getOrCreateFiberNetwork(args)
     return surface_network[args.network_id]
 end
 
---- returns a specific fiber strand for a given entity to connect to. If the strand does not exist, it will be created.
+--- Find a strand by name. Create it only when requested.
 ---@param args fo.FiberNetworkArgs
----@return fo.FiberNetwork? fiber_network
+---@return fo.FiberStrand? fiber_strand
 function Network:locateFiberStrand(args)
     if not args.strand_name then return nil end
 

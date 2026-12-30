@@ -81,7 +81,7 @@ Similar to the I/O Pin panel, this displays the signal status of the different F
 
 Fiber colors always carry red and green signals.
 
-Each Fiber color can also have a description. Those descriptions exist only as long as the fiber network exists. If a power network is dissolved (by removing the last power pole from it), the descriptions are deleted. The network drop-down selects which network descriptions are edited.
+Each fiber color can have a description. Use the network drop-down to choose which network to edit. If the power network disappears, Fiber Optics keeps its descriptions until you run `/fiber-optics-prune-networks`.
 
 ### Network and I/O Pin descriptions
 
@@ -141,7 +141,7 @@ Blueprinting a Fiber Optics connector saves the following information:
 - connection status (on/off) for red and green signals
 - Strand name that a connector connects to
 
-Note that any Fiber network specific information (Fiber color descriptions) is not part of a blueprint. A fiber network exists as long as the associated power network exists. As power networks can not be blueprinted, their information can not be blueprinted as well.
+Blueprints include the connector's strand name and I/O pin descriptions. Fiber color descriptions belong to the network and stay with it.
 
 If you load an old (pre-2.0) blueprint, it will substitute:
 
