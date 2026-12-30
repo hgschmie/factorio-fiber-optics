@@ -754,9 +754,11 @@ function FiberOptics:deserialize(tags)
     if flip_index and flip_index >= 1 and flip_index <= 4 and flip_index % 1 == 0 then
         h_flipped = bit32.band(flip_index - 1, 1) == 1
         v_flipped = bit32.band(flip_index - 1, 2) == 2
+    elseif tags.config == nil then
+        return nil, h_flipped, v_flipped
     end
 
-    if tags.config == nil then return nil, h_flipped, v_flipped end
+    -- A 1.x stamp needs the default config so create() tracks its late parts.
     return self:normalizeConfig(tags.config), h_flipped, v_flipped
 end
 

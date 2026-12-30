@@ -4,7 +4,7 @@ Date: ????
   Bugfixes:
     - Fix pin order when rotating or mirroring blueprints and when flipping placed connectors. Keep the original orientation if a wire prevents a flip.
     - Prevent duplicate pins and lost wire connections when pasting blueprints with Editor Extensions or Blueprint Sandboxes.
-    - Preserve circuit and copper wires when pins or power switches are built after the optical connector.
+    - Preserve circuit and copper wires when pins or power switches are built after the optical connector, including in blueprints from version 1.x.
     - Keep wires on late blueprint pins even if the connector has already joined a powered fiber network.
     - Prevent connectors from taking pins or power switches from another surface or force at the same coordinates.
     - Clean up connector parts after scripted removal or surface deletion and protect rebuilt connectors from delayed destruction events.
