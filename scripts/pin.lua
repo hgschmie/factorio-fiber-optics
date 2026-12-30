@@ -129,6 +129,19 @@ function Pins:replace(fo, entity, idx)
     fo.pin_ids[idx] = entity.unit_number
 end
 
+---@param fo fo.FiberOptics
+function Pins:repairMissing(fo)
+    for idx, pin in pairs(fo.iopin) do
+        if not pin.valid then
+            delete_pin(fo.pin_ids[idx])
+            local pos = self:position { main = fo.main, idx = idx, direction = fo.main.direction, reverse = fo.reverse }
+            local replacement = self:create { main = fo.main, idx = idx, pos = pos }
+            fo.iopin[idx] = replacement
+            fo.pin_ids[idx] = replacement.unit_number
+        end
+    end
+end
+
 ---@class fo.PinPositionParams
 ---@field main LuaEntity
 ---@field direction defines.direction
@@ -162,6 +175,7 @@ local IGNORED_FOR_MOVE = table.array_to_dictionary({
 ---@param player LuaPlayer
 ---@return MapPosition? new_pos New iopin position or nil if it can not be moved.
 function Pins:check_move(iopin, dst_pos, player)
+    if not iopin.valid then return nil end
     local src_pos = iopin.position
 
     if not iopin.teleport(dst_pos) then return nil end

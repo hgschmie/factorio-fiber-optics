@@ -9,6 +9,7 @@ Date: ????
     - Prevent connectors from taking pins or power switches from another surface or force at the same coordinates.
     - Clean up connector parts after scripted removal or surface deletion and protect rebuilt connectors from delayed destruction events.
     - Restore signals after a hidden fiber hub is removed and prevent a crash when viewing the affected strand.
+    - Rebuild missing pins and internal parts on the next connector refresh and prevent crashes while parts are missing.
     - Restrict connector settings, descriptions and signal displays to players on the owning force.
     - Prevent crashes and stray pins when building connectors from blueprints with invalid pin tags. Fix crashes when opening incomplete connectors in existing saves.
     - Preserve signals and strand descriptions when pruning networks with direct copper connections and no electric poles.

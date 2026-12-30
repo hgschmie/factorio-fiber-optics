@@ -419,22 +419,34 @@ function FiberOptics:create(cfg)
         fo_entity.pin_ids[i] = entity.unit_number
     end
 
-    -- add remaining innards
+    self:setupInternals(fo_entity, cfg, placeholders)
+    if cfg.config and next(placeholders) then fo_entity.state.placeholders = placeholders end
+    script.register_on_object_destroyed(cfg.main)
+    self:setEntity(cfg.main.unit_number, fo_entity)
+
+    return fo_entity
+end
+
+-- Repairs reuse surviving parts, especially the player-wired switch.
+---@param fo_entity fo.FiberOptics
+---@param cfg fo.FoCreateParams?
+---@param placeholders table<integer|string, boolean>?
+function FiberOptics:setupInternals(fo_entity, cfg, placeholders)
     for _, internal_cfg in pairs(self.INTERNAL_CFG) do
         local pos = {
             x = fo_entity.main.position.x + internal_cfg.x / 64,
             y = fo_entity.main.position.y + internal_cfg.y / 64,
         }
 
-        local entity = adopt {
+        local entity = cfg and adopt {
             main = fo_entity.main,
             entity = cfg.attached_entities[internal_cfg.name],
             ghost = cfg.attached_ghosts[internal_cfg.name],
             pos = pos,
-        }
+        } or fo_entity.internal[internal_cfg.id]
 
-        if not entity then
-            if internal_cfg.name == const.powerpole_name then placeholders[internal_cfg.name] = true end
+        if not (entity and entity.valid) then
+            if placeholders and internal_cfg.name == const.powerpole_name then placeholders[internal_cfg.name] = true end
             entity = assert(self:createInternal {
                 main = fo_entity.main,
                 name = internal_cfg.name,
@@ -449,7 +461,6 @@ function FiberOptics:create(cfg)
         fo_entity.internal[internal_cfg.id] = entity
     end
 
-    if cfg.config and next(placeholders) then fo_entity.state.placeholders = placeholders end
     configure_powerpole(fo_entity.internal.powerpole)
 
     self:configureLed(fo_entity, 1)
@@ -477,11 +488,6 @@ function FiberOptics:create(cfg)
     local power_control = assert(fo_entity.internal.power.get_or_create_control_behavior()) --[[@as LuaLampControlBehavior]]
     power_control.circuit_enable_disable = true
     power_control.circuit_condition = { comparator = '>', first_signal = power_signal, constant = 0, } --[[@as CircuitConditionDefinition ]]
-
-    script.register_on_object_destroyed(cfg.main)
-    self:setEntity(cfg.main.unit_number, fo_entity)
-
-    return fo_entity
 end
 
 function FiberOptics:getDefaultConfig()
@@ -635,8 +641,7 @@ function FiberOptics:move(entity_id, start_pos, player)
     -- check that each iopin can be moved to the new position. If any pin can
     -- not be moved, the whole move is vetoed
     for _, io_pin in pairs(fo_entity.iopin) do
-        local dst_pos = Position(io_pin.position):add(diff)
-        local iopin_pos = This.pin:check_move(io_pin, dst_pos, player)
+        local iopin_pos = io_pin.valid and This.pin:check_move(io_pin, Position(io_pin.position):add(diff), player)
         if iopin_pos then
             move_list[io_pin.unit_number] = iopin_pos
         else
@@ -647,8 +652,7 @@ function FiberOptics:move(entity_id, start_pos, player)
 
     -- check power pole
     local powerpole = fo_entity.internal.powerpole
-    local dst_pos = Position(powerpole.position):add(diff)
-    local pp_pos = This.pin:check_move(powerpole, dst_pos, player)
+    local pp_pos = powerpole.valid and This.pin:check_move(powerpole, Position(powerpole.position):add(diff), player)
     if not pp_pos then
         fo_entity.main.teleport(start_pos)
         return false
@@ -771,7 +775,7 @@ function FiberOptics:register_blueprint_context(entity_id, context)
     if not fo_entity then return end
 
     for iopin_idx, iopin_entity in pairs(fo_entity.iopin) do
-        context.iopin_index[iopin_entity.unit_number] = iopin_idx
+        if iopin_entity.valid then context.iopin_index[iopin_entity.unit_number] = iopin_idx end
     end
 end
 
@@ -799,12 +803,21 @@ function FiberOptics:updateEntityStatus(fo_entity, force_reconnect)
     assert(fo_entity)
     if not (fo_entity.main and fo_entity.main.valid) then return end
 
+    This.pin:repairMissing(fo_entity)
+    local connection_change = false
+    for _, part in pairs(fo_entity.internal) do
+        if not part.valid then
+            self:setupInternals(fo_entity)
+            connection_change = true
+            break
+        end
+    end
+
     fo_entity.status = fo_entity.internal.power.status or defines.entity_status.disabled
     -- replace "disabled by control behavior" with "working"
     fo_entity.status = fo_entity.status == defines.entity_status.disabled_by_control_behavior and defines.entity_status.working or fo_entity.status
 
     -- check connected networks
-    local connection_change = false
     local signals = { DARK_RGB, DARK_RGB }
 
     local all_networks = self:getConnectedNetworks(fo_entity.internal.powerpole)
