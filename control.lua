@@ -222,9 +222,9 @@ local function on_configuration_changed()
     This:init()
 
     for _, force in pairs(game.forces) do
-        if force.recipes[const.main_entity_name] and force.technologies[const.main_entity_name] then
-            force.recipes[const.main_entity_name].enabled = force.technologies[const.main_entity_name].researched
-        end
+        local recipe = force.recipes[const.main_entity_name]
+        local technology = force.technologies[const.technology_name]
+        if recipe and technology then recipe.enabled = technology.researched end
     end
 end
 

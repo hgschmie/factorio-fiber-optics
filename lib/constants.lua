@@ -92,6 +92,7 @@ Constants.ui_title_width = Constants.ui_scrollpane_width - 42
 
 -- These names *MUST* match the 1.x.x code. DO NOT CHANGE!
 Constants.main_entity_name = Constants:with_prefix('optical-connector')
+Constants.technology_name = Constants:with_prefix('optical-connector-technology')
 Constants.pin_entity_name = Constants:with_prefix('oc-io_pin')
 Constants.pin_one_entity_name = Constants:with_prefix('oc-io_pin_one')
 Constants.powerpole_name = Constants:with_prefix('oc-power-pole')
