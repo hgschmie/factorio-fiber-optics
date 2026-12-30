@@ -583,6 +583,7 @@ function Gui.onStrandChanged(event, gui)
 
     if element.selected_index > 0 and element.items[element.selected_index] then
         fo_entity.config.strand_name = element.items[element.selected_index]
+        This.fo:updateEntityStatus(fo_entity)
 
         ---@type fo.GuiContext
         local context = gui.context
@@ -630,6 +631,7 @@ function Gui.onNewStrandConfirmed(event, gui)
     local text = event.element.text:trim()
     if text:len() > 0 then
         fo_entity.config.strand_name = text
+        This.fo:updateEntityStatus(fo_entity)
     end
 
     ---@type fo.GuiContext
@@ -678,6 +680,7 @@ function Gui.onEnableWireSignal(event, gui)
     if not fo_entity then return end
 
     fo_entity.config.connected_pins[element.tags.wire_connector_id][element.tags.index] = element.state
+    This.fo:updateEntityStatus(fo_entity)
 end
 
 ---@param event EventData.on_gui_click
@@ -697,6 +700,7 @@ function Gui.onToggleAllWires(event, gui)
     for idx = 1, const.max_pin_count do
         fo_entity.config.connected_pins[element.tags.wire_connector_id][idx] = (count < (const.max_pin_count / 2))
     end
+    This.fo:updateEntityStatus(fo_entity)
 end
 
 ---@param event EventData.on_gui_click

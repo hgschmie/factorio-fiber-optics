@@ -12,6 +12,7 @@ Date: ????
     - Restrict connector settings, descriptions and signal displays to players on the owning force.
     - Prevent crashes when opening connectors built from incomplete blueprints, including those already in a save.
     - Preserve signals and strand descriptions when pruning networks with direct copper connections and no electric poles.
+    - Apply strand and wire changes immediately, even when the connector window is closed right away.
 ---------------------------------------------------------------------------------------------------
 Version: 3.0.2
 Date: 2026-10-21
