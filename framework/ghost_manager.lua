@@ -48,6 +48,13 @@ function FrameworkGhostManager:registerGhost(entity, player_index)
     -- an entity if it is placed over the ghost
 
     local state = self:state()
+    -- A surface scan and a build event can report the same ghost. Keep
+    -- its original tags, player and expiry, and run the callback only once.
+    local unit_number = assert(entity.unit_number)
+    local existing = state.ghost_entities[unit_number]
+    if existing and existing.entity.valid then return end
+
+    script.register_on_object_destroyed(entity)
 
     ---@type ff2.ghost_manager.AttachedEntity
     local attached_entity = {
@@ -63,7 +70,7 @@ function FrameworkGhostManager:registerGhost(entity, player_index)
         self.ghost_callbacks[entity.ghost_name](attached_entity)
     end
 
-    state.ghost_entities[assert(entity.unit_number)] = attached_entity
+    state.ghost_entities[unit_number] = attached_entity
 end
 
 ---@param unit_number integer
@@ -146,8 +153,6 @@ local function on_ghost_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
 
-    script.register_on_object_destroyed(entity)
-
     FrameworkGhostManager:registerGhost(entity, event.player_index)
 end
 
@@ -155,8 +160,6 @@ end
 local function on_post_entity_died(event)
     local entity = event and event.ghost
     if not (entity and entity.valid) then return end
-
-    script.register_on_object_destroyed(entity)
 
     FrameworkGhostManager:registerGhost(entity)
 end

@@ -191,7 +191,7 @@ FiberOptics.INTERNAL_CFG = {
 
 ---@class fo.FoAdoptParams
 ---@field entity fo.AttachedEntity?
----@field ghost {entity: LuaEntity}?
+---@field ghost ff2.ghost_manager.AttachedEntity?
 ---@field main LuaEntity
 ---@field pos MapPosition
 
@@ -342,7 +342,7 @@ end
 ---@class fo.FoCreateParams
 ---@field main LuaEntity
 ---@field attached_entities table<integer|string, fo.AttachedEntity>
----@field attached_ghosts table<integer|string, {entity: LuaEntity}>
+---@field attached_ghosts table<integer|string, ff2.ghost_manager.AttachedEntity>
 ---@field config fo.FiberOpticsConfig?
 ---@field h_flipped boolean?
 ---@field v_flipped boolean?
@@ -400,7 +400,6 @@ function FiberOptics:create(cfg)
 
         local entity = adopt {
             main = fo_entity.main,
-            index = i,
             entity = cfg.attached_entities[i],
             ghost = cfg.attached_ghosts[i],
             pos = pos,
