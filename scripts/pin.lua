@@ -71,7 +71,7 @@ function Pins:deleteOrDiePinsForEntity(fo_entity, died, killer_entity)
     end
 end
 
----@param pin_id integer
+---@param pin_id integer?
 ---@return fo.IoPin?
 function Pins:findPin(pin_id)
     return This.storage().iopins[pin_id]
@@ -199,7 +199,7 @@ function Pins:check_move(iopin, dst_pos, player)
     return dst_pos
 end
 
----@param entity_id integer
+---@param entity_id integer?
 ---@return Tags?
 function Pins:serialize(entity_id)
     local iopin_idx = self:findPin(entity_id)

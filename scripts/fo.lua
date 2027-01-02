@@ -46,7 +46,7 @@ function FiberOptics:getAllEntities()
     return This.storage().fo
 end
 
----@param entity_id integer main unit number (== entity id)
+---@param entity_id integer? main unit number (== entity id)
 ---@return fo.FiberOptics? fo_entity
 function FiberOptics:getEntity(entity_id)
     if not entity_id then return nil end
@@ -502,7 +502,7 @@ function FiberOptics:getDefaultConfig()
     return config
 end
 
----@param entity_id integer
+---@param entity_id integer?
 ---@param died boolean?
 ---@param killer_entity LuaEntity?
 ---@return boolean True if an entity was destroyed
@@ -539,7 +539,7 @@ function FiberOptics:destroyOrDie(entity_id, died, killer_entity)
     return true
 end
 
----@param entity_id integer
+---@param entity_id integer?
 ---@param previous_direction defines.direction
 ---@param player LuaPlayer
 ---@return boolean True if an entity was rotated
@@ -576,7 +576,7 @@ function FiberOptics:rotate(entity_id, previous_direction, player)
     return true
 end
 
----@param entity_id integer
+---@param entity_id integer?
 ---@param mode boolean True is horizontal, false is vertical
 ---@param player LuaPlayer
 ---@return boolean True if an entity was flipped
@@ -693,7 +693,7 @@ function FiberOptics:repositionPins(fo_entity)
     end
 end
 
----@param entity_id integer
+---@param entity_id integer?
 ---@return Tags?
 function FiberOptics:serialize(entity_id)
     local fo_entity = self:getEntity(entity_id)
@@ -769,8 +769,10 @@ function FiberOptics:deserialize(tags)
 end
 
 ---@param entity_id integer
----@param context table<string, any>
+---@param context Tags?
 function FiberOptics:register_blueprint_context(entity_id, context)
+    if not context then return end
+
     context.iopin_index = context.iopin_index or {}
 
     local fo_entity = self:getEntity(entity_id)

@@ -32,7 +32,7 @@ local item = {
     place_result = const.main_entity_name,
 }
 
----@type data.Sprite[]
+---@type data.Sprite4Way
 local oc_sprite = {}
 
 for idx, direction in pairs { 'north', 'east', 'south', 'west' } do

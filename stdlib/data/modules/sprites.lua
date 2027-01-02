@@ -60,8 +60,9 @@ end
 
 --- Quick to use empty connections table.
 ---@param count integer how many connection points are needed
----@return table pictures an empty pictures table
+---@return data.WireConnectionPoint[] pictures an empty pictures table
 function Sprites.empty_connection_points(count)
+    ---@type data.WireConnectionPoint[]
     local points = {}
     for i = 1, count or 1, 1 do
         points[i] = {

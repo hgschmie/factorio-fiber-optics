@@ -45,7 +45,7 @@ local fiber_hub_debug_entity = meld(util.copy(fiber_hub_entity), {
     name               = const.debug_name(fiber_hub_entity.name),
     hidden             = false,
     draw_circuit_wires = true,
-    picture            = meld.overwrite(data.raw['container']['wooden-chest'].picture),
+    picture            = meld.overwrite(assert(data.raw['container']['wooden-chest']).picture),
 })
 
 data:extend { fiber_hub_entity, fiber_hub_debug_entity }

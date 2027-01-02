@@ -37,7 +37,7 @@ local powerpole_item = {
     weight = 0,
 }
 
---- @type data.PowerSwitchPrototype
+---@type data.PowerSwitchPrototype
 local powerpole_entity = {
     -- PrototypeBase
     type = 'power-switch',
@@ -50,7 +50,7 @@ local powerpole_entity = {
     led_off = util.empty_sprite(),
     overlay_start_delay = 0,
 
-    circuit_wire_connection_point = sprites.empty_connection_points()[1],
+    circuit_wire_connection_point = sprites.empty_connection_points(1)[1], --[[@as data.WireConnectionPoint ]]
 
     ---@type data.WireConnectionPoint
     left_wire_connection_point = {
@@ -76,9 +76,15 @@ local powerpole_entity = {
     icon = fo_powerpole_icon,
     icon_size = 128,
 
-    collision_box = { util.by_pixel_hr(-22, -8), util.by_pixel_hr(24, 8) },
+    collision_box = {
+        util.by_pixel_hr(-22, -8), --[[@as data.MapPosition]]
+        util.by_pixel_hr(24, 8),   --[[@as data.MapPosition]]
+    },
     collision_mask = collision_mask_util.new_mask(),
-    selection_box = { util.by_pixel_hr(-22, -8), util.by_pixel_hr(24, 8) },
+    selection_box = {
+        util.by_pixel_hr(-22, -8), --[[@as data.MapPosition]]
+        util.by_pixel_hr(24, 8),   --[[@as data.MapPosition]]
+    },
     flags = const.prototype_internal_entity_flags,
     minable = nil,
     selection_priority = 99,
@@ -87,7 +93,7 @@ local powerpole_entity = {
 
 -- represents the power consumption
 
---- @type data.LampPrototype
+---@type data.LampPrototype
 local power_entity = {
     -- PrototypeBase
     type = 'lamp',
@@ -100,7 +106,6 @@ local power_entity = {
     energy_usage_per_tick = '10kW',
     always_on = true,
 
-    ---@type data.ElectricEnergySource
     energy_source = {
         type = 'electric',
         usage_priority = 'secondary-input',
@@ -174,7 +179,7 @@ local led_entity = {
 }
 
 -- constant combinator to turn led lamps on and off
---- @type data.ConstantCombinatorPrototype
+---@type data.ConstantCombinatorPrototype
 local controller_entity = {
     -- PrototypeBase
     type = 'constant-combinator',

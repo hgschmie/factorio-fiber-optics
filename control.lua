@@ -1,6 +1,7 @@
 --------------------------------------------------------------------------------
 -- runtime code
 --------------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 -- first line
@@ -19,7 +20,7 @@ local const = require('lib.constants')
 -- entity create / delete
 --------------------------------------------------------------------------------
 
----@class fo.ConnectorGhost : ff2.ghost_manager.AttachedEntity
+---@class fo.ConnectorGhost: ff2.ghost_manager.AttachedEntity
 ---@field force LuaForce?
 
 -- The main ghost can already be invalid when its replacement is built.
@@ -49,7 +50,7 @@ local function missing_parts(entities, ghosts)
     return false
 end
 
----@param event EventData.on_built_entity | EventData.on_robot_built_entity | EventData.on_space_platform_built_entity | EventData.script_raised_revive | EventData.script_raised_built
+---@param event EventData.on_built_entity|EventData.on_robot_built_entity|EventData.on_space_platform_built_entity|EventData.script_raised_revive|EventData.script_raised_built
 local function on_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
@@ -69,10 +70,9 @@ local function on_entity_created(event)
     local area = Area.new(entity.selection_box)
 
     -- Match stamped pins by index, since pins 2 through 16 share a name.
-    ---@type table<integer|string, {entity: LuaEntity}>
-    local attached_ghosts = Framework.Ghost:findGhostsInArea(area, function(ghost)
-        if ghost.entity.surface_index ~= entity.surface_index or ghost.entity.force ~= entity.force then return end
-        return This.other:partKey(ghost.entity.ghost_name, ghost.tags)
+    local attached_ghosts = Framework.Ghost:findGhostsInArea(area, function(found_ghost)
+        if found_ghost.entity.surface_index ~= entity.surface_index or found_ghost.entity.force ~= entity.force then return end
+        return This.other:partKey(found_ghost.entity.ghost_name, found_ghost.tags)
     end)
     local attached_entities = This.other:findEntitiesInArea(area, entity)
 
@@ -80,7 +80,9 @@ local function on_entity_created(event)
     -- parts are still ghosts whose build events have not reached this mod.
     if tags and missing_parts(attached_entities, attached_ghosts) then
         for _, part in pairs(entity.surface.find_entities_filtered {
-            area = area, type = 'entity-ghost', force = entity.force,
+            area = area,
+            type = 'entity-ghost',
+            force = entity.force,
             ghost_name = { const.pin_one_entity_name, const.pin_entity_name, const.powerpole_name },
         }) do
             local key = This.other:partKey(part.ghost_name, part.tags)
@@ -101,7 +103,7 @@ local function on_entity_created(event)
 end
 
 -- record any attached entity
----@param event EventData.on_built_entity | EventData.on_robot_built_entity | EventData.on_space_platform_built_entity | EventData.script_raised_revive | EventData.script_raised_built
+---@param event EventData.on_built_entity|EventData.on_robot_built_entity|EventData.on_space_platform_built_entity|EventData.script_raised_revive|EventData.script_raised_built
 local function on_attached_entity_created(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
@@ -133,6 +135,7 @@ end
 ---@param event EventData.on_entity_cloned
 local function on_part_cloned(event)
     local part = event.destination
+    ---@cast event.source.unit_number -?
     local tags = This.pin:serialize(event.source.unit_number)
     -- Only pins and the power switch carry player wiring. The connector
     -- creates its own LEDs, controller and power consumer.
@@ -152,11 +155,17 @@ local function on_part_cloned(event)
     end
 end
 
----@param event EventData.on_player_mined_entity | EventData.on_robot_mined_entity | EventData.on_space_platform_mined_entity | EventData.script_raised_destroy
+---@param event EventData.on_entity_cloned
+local function on_hub_cloned(event)
+    event.destination.destroy()
+end
+
+---@param event EventData.on_player_mined_entity|EventData.on_robot_mined_entity|EventData.on_space_platform_mined_entity|EventData.script_raised_destroy
 local function on_entity_deleted(event)
     local entity = event and event.entity
     if not (entity and entity.valid) then return end
 
+    ---@cast entity.unit_number -?
     if This.fo:destroyOrDie(entity.unit_number) then
         Framework.gui_manager:destroyGuiByEntityId(entity.unit_number)
     end
@@ -216,6 +225,7 @@ local function on_player_rotated_entity(event)
     if not (entity and entity.valid) then return end
 
     local player = Player.get(event.player_index)
+    if not player then return end
 
     This.fo:rotate(entity.unit_number, event.previous_direction, player)
 end
@@ -232,6 +242,8 @@ local function on_player_flipped_entity(event)
     if vertical ~= event.horizontal then entity.direction = Direction.opposite(direction) end
 
     local player = Player.get(event.player_index)
+    if not player then return end
+
     This.fo:flip(entity.unit_number, event.horizontal, player)
 end
 
@@ -242,6 +254,7 @@ end
 ---@param event EventData.on_selected_entity_changed
 local function on_selected_entity_changed(event)
     local player = Player.get(event.player_index)
+    if not player then return end
 
     This.pin:displayCaption(player)
 end
@@ -291,10 +304,10 @@ local function serialize_pin(entity)
 end
 
 ---@param main_entity LuaEntity
----@param idx integer
----@param context table<string, any>
-local function register_iopin(main_entity, idx, context)
-    if not (main_entity and main_entity.valid) then return end
+---@param _idx integer
+---@param context Tags?
+local function register_iopin(main_entity, _idx, context)
+    if not (main_entity and main_entity.valid and main_entity.unit_number) then return end
     return This.fo:register_blueprint_context(main_entity.unit_number, context)
 end
 
@@ -342,8 +355,8 @@ local function register_events()
     Event.register(defines.events.on_entity_cloned, on_connector_cloned, main_entity_matcher)
     Event.register(defines.events.on_entity_cloned, on_part_cloned, attached_entities_matcher)
     -- Hubs belong to the destination power network and are created on demand.
-    Event.register(defines.events.on_entity_cloned, function(event) event.destination.destroy() end,
-        Matchers:matchEventEntityName { const.fiber_hub_name, const.debug_name(const.fiber_hub_name) })
+    Event.register(defines.events.on_entity_cloned, on_hub_cloned, Matchers:matchEventEntityName { const.fiber_hub_name, const.debug_name(const.fiber_hub_name) }
+    )
 
     -- deletion events
     Event.register(Matchers.DELETION_EVENTS, on_entity_deleted, main_entity_matcher)
@@ -370,7 +383,7 @@ local function register_events()
 
     Framework.Tombstone:registerCallback(const.main_entity_name, {
         create_tombstone = serialize_fo,
-        apply_tombstone = Framework.Ghost.mapTombstoneToGhostTags
+        apply_tombstone = Framework.Ghost.mapTombstoneToGhostTags,
     })
 
     -- selection change (pin label hovers)

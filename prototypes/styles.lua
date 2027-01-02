@@ -4,7 +4,7 @@
 
 local const = require('lib.constants')
 
-local styles = data.raw['gui-style'].default
+local styles = assert(data.raw['gui-style'].default)
 
 styles[const:with_prefix('title')] = {
     type = 'label_style',
